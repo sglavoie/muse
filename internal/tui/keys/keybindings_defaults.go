@@ -94,6 +94,8 @@ func registerGlobalBindings(r *Registry) {
 	// which stays "next view"; kitty-protocol terminals report ctrl+i itself.
 	r.register(ContextGlobal, "ctrl+o", ActionJumpBack)
 	r.register(ContextGlobal, "ctrl+i", ActionJumpForward)
+	// e for errors: opens the history behind the "! errors" status indicator.
+	r.register(ContextGlobal, "ctrl+e", ActionRecentMessages)
 }
 
 func registerLibraryBindings(r *Registry) {

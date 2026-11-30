@@ -295,6 +295,8 @@ func (m Model) handleKeyAction(action keys.Action) (tea.Model, tea.Cmd) {
 		} else {
 			m.overlay.queueSummary = m.buildQueueSummary()
 		}
+	case keys.ActionRecentMessages:
+		m = m.showRecentMessages()
 	case keys.ActionModesLegend:
 		if m.overlay.modesLegend != nil {
 			m.overlay.modesLegend = nil

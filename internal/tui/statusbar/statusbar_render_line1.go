@@ -16,7 +16,7 @@ func (s StatusBar) renderRightZone(ctx statusBarRenderContext) string {
 	notifErr := ctx.styles.StatusNotificationError
 	var segments []string
 	if s.hasUnreadErrors {
-		segments = append(segments, notifErr.Render("! errors · :"))
+		segments = append(segments, notifErr.Render("! errors · ctrl+e"))
 	}
 	if top := s.TopNotification(); top.Msg != "" {
 		style := notificationStyle(top.Severity, top.isFading(), notif, notifErr)

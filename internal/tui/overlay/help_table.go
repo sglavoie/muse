@@ -62,6 +62,7 @@ var helpSectionsTable = []HelpSection{
 			{";", "Show playback mode legend"},
 			{"f", "Focus now-playing track in queue"},
 			{"ctrl+o / ctrl+i", "Jump back / forward through visited places (like Vim)"},
+			{"ctrl+e", "Show / hide recent messages (full error text; y copies)"},
 		},
 	},
 	{

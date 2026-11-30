@@ -142,7 +142,7 @@ a running instance with `muse toggle-play`, `muse next`, `muse previous`,
 ## Troubleshooting
 
 - **Setup or playback problems:** run `muse check` for dependency and directory diagnostics.
-- **An action failed:** open `:` → **Show recent messages**; `y` copies the message history.
+- **An action failed:** press `ctrl+e` (or `:` → **Show recent messages**); `y` copies the message history.
 - **Music is missing:** check Library settings (`ctrl+,`) and rescan (`ctrl+r`).
   Unmounted directories are skipped without marking their tracks missing.
 - **No search results:** clear the text filter with `Esc`; use `ctrl+t` for a tag filter.

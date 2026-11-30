@@ -87,6 +87,7 @@ func TestActionNamesRoundTrip(t *testing.T) {
 		{keys.ActionAlbumLayoutToggle, "ActionAlbumLayoutToggle"},
 		{keys.ActionJumpBack, "ActionJumpBack"},
 		{keys.ActionJumpForward, "ActionJumpForward"},
+		{keys.ActionRecentMessages, "ActionRecentMessages"},
 	}
 	for _, tc := range cases {
 		if int(tc.a) >= len(names) {
@@ -97,8 +98,8 @@ func TestActionNamesRoundTrip(t *testing.T) {
 		}
 	}
 
-	if last := names[len(names)-1]; last != "ActionJumpForward" {
-		t.Errorf("last action constant is %q, want ActionJumpForward", last)
+	if last := names[len(names)-1]; last != "ActionRecentMessages" {
+		t.Errorf("last action constant is %q, want ActionRecentMessages", last)
 	}
 }
 

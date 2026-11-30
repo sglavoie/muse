@@ -49,3 +49,29 @@ func TestRecentMessagesPaletteAndModal(t *testing.T) {
 		t.Fatal("escape did not dismiss history")
 	}
 }
+
+func TestRecentMessagesKeyTogglesHistoryFromAnyView(t *testing.T) {
+	for _, view := range []viewID{viewLibrary, viewQueue, viewPlaylists, viewBrowse, viewFavorites, viewTags, viewMixes, viewInsights} {
+		m := newRichFixture()
+		m = m.handleWindowSizeMsg(tea.WindowSizeMsg{Width: 100, Height: 30})
+		m.ActiveView = view
+		m.statusBar.NotifyError("Playback failed: decoder error")
+		if !strings.Contains(ansi.Strip(m.RenderStatusBar()), "! errors · ctrl+e") {
+			t.Fatalf("view %d: indicator does not name the key", view)
+		}
+		m = pressKey(m, "ctrl+e")
+		if m.overlay.messages == nil {
+			t.Fatalf("view %d: ctrl+e did not open recent messages", view)
+		}
+		if !strings.Contains(m.overlay.messages.CopyText(), "Playback failed: decoder error") {
+			t.Fatalf("view %d: history lacks the error text", view)
+		}
+		if strings.Contains(ansi.Strip(m.RenderStatusBar()), "! errors") {
+			t.Fatalf("view %d: opened errors remain unread", view)
+		}
+		m = pressKey(m, "ctrl+e")
+		if m.overlay.messages != nil {
+			t.Fatalf("view %d: ctrl+e did not close recent messages", view)
+		}
+	}
+}

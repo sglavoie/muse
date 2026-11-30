@@ -3,11 +3,11 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/sglavoie/muse/internal/desktop"
+	"github.com/sglavoie/muse/internal/tui/keys"
 	"github.com/sglavoie/muse/internal/tui/overlay"
 	"github.com/sglavoie/muse/internal/tui/statusbar"
 )
 
-type showRecentMessagesMsg struct{}
 type messagesCopiedMsg struct{ err error }
 
 func (m Model) handleMessagesKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
@@ -16,6 +16,11 @@ func (m Model) handleMessagesKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd, bool
 	}
 	if next, cmd, ok := m.handleInfoTransport(msg); ok {
 		return next, cmd, true
+	}
+	if m.registry.Resolve(keys.ContextGlobal, msg.String()) == keys.ActionRecentMessages {
+		// The key that opened the history also closes it, like i for track info.
+		m.overlay.messages = nil
+		return m, nil, true
 	}
 	switch msg.String() {
 	case "ctrl+c":

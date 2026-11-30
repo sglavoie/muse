@@ -27,8 +27,6 @@ func (m Model) updateInner(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.browseNowPlaying(msg.hash), nil
 	case selectSortFieldMsg:
 		return m.selectSortField(msg.field)
-	case showRecentMessagesMsg:
-		m = m.showRecentMessages()
 	case messagesCopiedMsg:
 		m = m.handleMessagesCopied(msg)
 

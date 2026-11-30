@@ -16,10 +16,7 @@ import (
 
 // BuildPaletteCommands returns the list of commands available in the palette.
 func (m Model) BuildPaletteCommands() []palette.PaletteCommand {
-	cmds := []palette.PaletteCommand{
-		paletteMessageCmd("messages.show", "app", "Show recent messages", "", showRecentMessagesMsg{}),
-	}
-
+	cmds := make([]palette.PaletteCommand, 0, len(paletteCatalog))
 	for _, entry := range paletteCatalog {
 		cmds = append(cmds, m.paletteCommandFor(entry))
 	}

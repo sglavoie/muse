@@ -268,4 +268,7 @@ const (
 	// Jump list actions (Vim's ctrl+o / ctrl+i).
 	ActionJumpBack    // ctrl+o: return to the previous place in the jump list
 	ActionJumpForward // ctrl+i: move forward again in the jump list
+
+	// Message history.
+	ActionRecentMessages // ctrl+e: toggle the recent messages overlay (errors and confirmations)
 )

@@ -91,6 +91,7 @@ the regeneration command are in
 | `tui/keys` | `ActionQueueSummary` | const | `internal/tui` | root |
 | `tui/keys` | `ActionQuit` | const | `internal/tui` | root |
 | `tui/keys` | `ActionRadioToggle` | const | `internal/tui`, `tui/overlay†`, `tui/statusbar†` | multi |
+| `tui/keys` | `ActionRecentMessages` | const | `internal/tui` | root |
 | `tui/keys` | `ActionRepeatCycle` | const | `internal/tui`, `tui/overlay†`, `tui/statusbar†` | multi |
 | `tui/keys` | `ActionRescan` | const | `internal/tui` | root |
 | `tui/keys` | `ActionResetPosition` | const | `internal/tui` | root |

@@ -154,10 +154,11 @@
   Rescan results wait for database writes, and save failures appear as errors
   with a retry hint in Recent Messages. Canceled and incomplete scans keep their
   distinct messages.
-- **Recent messages** — `:` → _Show recent messages_ reopens the last 50 action
+- **Recent messages** — `ctrl+e` (or `:` → _Show recent messages_) opens the last 50 action
   results and errors from this session. Long messages wrap; `j`/`k` scroll, with
   a line position indicator for longer histories. `y` copies the complete snapshot
-  newest first, including timestamps, without display wrapping.
+  newest first, including timestamps, without display wrapping. `ctrl+e`, `q` or
+  `Esc` closes it.
   Errors use distinct banner styling and retain an `[error]` label in recent
   messages and copied history. File-manager errors include the affected path.
   Progress updates are excluded, and past messages do not reactivate their shortcuts.

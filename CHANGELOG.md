@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `ctrl+e` opens Recent Messages from any view, and pressing it again closes
+  it. The `! errors` status indicator now names this key, so you can read an
+  error's full text after its banner fades instead of going through `:`.
+
 ## [0.9.0] - 2026-11-12
 
 ### Added

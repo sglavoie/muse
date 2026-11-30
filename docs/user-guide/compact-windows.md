@@ -19,9 +19,9 @@ show recovery or creation controls instead of actions requiring a row.
 
 Failures take priority over routine confirmations. Long banners are shortened
 to preserve the playing song and clock; their full text remains in
-`:` → **Show recent messages**, where it wraps and can be scrolled or copied.
-A `! errors · :` indicator remains after banners fade, until you open that
-history. Errors arriving after you open it remain unread; reopen to inspect
+Recent Messages (`ctrl+e`, or `:` → **Show recent messages**), where it wraps
+and can be scrolled or copied. A `! errors · ctrl+e` indicator remains after
+banners fade, until you open that history; `ctrl+e` closes it again. Errors arriving after you open it remain unread; reopen to inspect
 them. A successful undo retry retires its old failure banner without deleting
 the history.
 
