@@ -184,8 +184,9 @@ end of the song instead). The timer is not saved: quitting muse cancels it.
 
 
 - **Auto-DJ** (`A`) — muse keeps the queue fed by scoring
-  candidate tracks against what you have been listening to, avoiding recent
-  history. It can be seeded from a mix, from an Insights row, or from whatever
+  candidate tracks against what you have been listening to, avoiding anything
+  heard or picked in the last seven days, across restarts, unless nothing else
+  matches. It can be seeded from a mix, from an Insights row, or from whatever
   you have selected (`:` → _Start Auto-DJ from selection_).
 - **Steerable Auto-DJ** (`ctrl+a`) — a panel for steering the session while it
   plays, in three tabs:

@@ -18,7 +18,7 @@ import (
 // djStartPreviewCmd, which plans against a captured snapshot, prepares no rows,
 // writes nothing, discards the allocation the plan would have earned, and files
 // its answer behind its own request counter. Nothing here reaches the queue, the
-// playback history, the recent-selection ring, the discovery carry, or the audio
+// playback history, the recent-selection history, the discovery carry, or the audio
 // preview player in root_preview.go — that one is a second mpv instance and has
 // nothing to do with this.
 //

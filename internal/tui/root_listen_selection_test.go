@@ -102,10 +102,10 @@ func TestStaleSelectionReconciliationDoesNotDoubleCountTheHeldListen(t *testing.
 				if track.PlayCount != wantCount || m.sessionTracksPlayed != wantCount || m.mixes.PlaysSinceRefresh != wantCount {
 					t.Fatalf("count mirrors disagree: library=%d session=%d mixes=%d", track.PlayCount, m.sessionTracksPlayed, m.mixes.PlaysSinceRefresh)
 				}
-				if tc.counted && (m.sessionListenSecs != float64(rec.ListenedSecs) || track.LastPlayedAt != rec.PlayedAt || !slices.Equal(m.radio.recentHashes, []string{entry.Hash})) {
-					t.Fatalf("counted mirrors lost total time or recent history: seconds=%v track=%+v recent=%v", m.sessionListenSecs, track, m.radio.recentHashes)
+				if tc.counted && (m.sessionListenSecs != float64(rec.ListenedSecs) || track.LastPlayedAt != rec.PlayedAt || !slices.Equal(m.radioRecentHashes(), []string{entry.Hash})) {
+					t.Fatalf("counted mirrors lost total time or recent history: seconds=%v track=%+v recent=%v", m.sessionListenSecs, track, m.radioRecentHashes())
 				}
-				if !tc.counted && len(m.radio.recentHashes) != 0 {
+				if !tc.counted && len(m.radio.recent) != 0 {
 					t.Fatal("uncounted listen entered recent history")
 				}
 			})

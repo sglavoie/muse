@@ -412,7 +412,7 @@ func TestPlanBatch_ProtectedTracksAreNeverSelectedTwice(t *testing.T) {
 func TestPlanBatch_PlayedQueueRowsStayReachable(t *testing.T) {
 	// A track that was played earlier in this session is in the persisted
 	// queue but is not upcoming. Continuous radio must still be able to reach
-	// it once it ages out of the bounded recent ring.
+	// it once it ages out of the recent window.
 	played := recentlyPlayed("played", "Played Artist")
 	candidates := []library.Track{played}
 

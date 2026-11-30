@@ -176,7 +176,7 @@ func (m Model) handleDJRefreshDoneMsg(msg djRefreshDoneMsg) (Model, tea.Cmd) {
 // reconcileLateDJRefresh answers for a result a disable, a clear, a reseed, or a
 // newer Apply has already superseded.
 //
-// Nothing here touches settings, the seed, the discovery carry, the recent ring,
+// Nothing here touches settings, the seed, the discovery carry, the recent history,
 // or the planning block: superseding is the user's newer decision, and a late
 // result must not be able to undo it. What it does have to answer for is the
 // durable state a committed transaction left behind, which the supersession
@@ -259,7 +259,7 @@ func (m Model) adoptDJRefreshRows(att djRefreshAttempt) Model {
 
 // adoptDJRefreshState records what an adopted refresh advanced.
 //
-// Only here do the recent-selection ring and the discovery carry move, for the
+// Only here do the recent-selection history and the discovery carry move, for the
 // same reason they only move in applyRadioBatch: this is the point at which the
 // selections are something the user will actually hear. The carry is noted
 // rather than persisted — the accept transaction already committed it in the

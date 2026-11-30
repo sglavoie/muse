@@ -16,7 +16,7 @@ import (
 // refill would, and passes the live allocation in so the draft shows the
 // discovery split the user would actually get — but it prepares nothing, writes
 // nothing, and returns a message the handler files in its own field. The
-// returned NextAllocation is discarded, the recent-selection ring is untouched,
+// returned NextAllocation is discarded, the recent-selection history is untouched,
 // and the live request identity is not advanced, so a preview cannot supersede a
 // refill that is keeping playback alive.
 func (m Model) djStartPreviewCmd(settings radio.Settings, now time.Time) (Model, tea.Cmd) {

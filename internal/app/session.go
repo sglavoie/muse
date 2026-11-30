@@ -69,7 +69,7 @@ func ApplyRestoredSession(
 	// RestoreShuffleAnchor, after the shuffle flag has been applied.
 	tui.WithShuffle(restored.Shuffle)(model)
 	tui.WithRadioMode(restored.RadioMode)(model)
-	tui.WithRadioRecentHashes(restored.RecentHashes)(model)
+	tui.WithRadioRecentPlays(restored.RecentPlays)(model)
 	// Applied here rather than after the current-track block below, which
 	// returns early when the restored track turns out to be unavailable: the DJ
 	// session is independent of whether that one row survived, and skipping it

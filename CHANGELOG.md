@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it. The `! errors` status indicator now names this key, so you can read an
   error's full text after its banner fades instead of going through `:`.
 
+### Fixed
+
+- Auto-DJ no longer replays the same handful of tracks after a restart. It
+  used to remember only the last 30 tracks, so a long session forgot what it
+  played earlier, and the same top-ranked tracks came back on the next launch.
+  It now avoids anything heard or picked in the past seven days, including
+  before a restart. Equally good candidates are also drawn in random order,
+  so a session seeded from the whole library no longer favours artists near
+  the top of the alphabet.
+
 ## [0.9.0] - 2026-11-12
 
 ### Added

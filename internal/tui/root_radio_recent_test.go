@@ -3,19 +3,21 @@ package tui
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/sglavoie/muse/internal/db"
 	"github.com/sglavoie/muse/internal/library"
 	"github.com/sglavoie/muse/internal/radio"
 	"github.com/sglavoie/muse/internal/tui/queue"
 )
 
-// TestWithRadioRecentHashesSeedsRing verifies that the restore-time option
-// seeds radio's recent-history ring, so avoidance of tracks heard in the
+// TestWithRadioRecentPlaysSeedsHistory verifies that the restore-time option
+// seeds radio's recent history, so avoidance of tracks heard in the
 // previous session survives a restart instead of starting empty.
-func TestWithRadioRecentHashesSeedsRing(t *testing.T) {
-	m := New(context.Background(), WithRadioRecentHashes([]string{"h1", "h2"}))
+func TestWithRadioRecentPlaysSeedsHistory(t *testing.T) {
+	m := New(context.Background(), WithRadioRecentPlays(recentPlaysNow("h1", "h2")))
 
 	set := m.radioRecentSet()
 	if _, ok := set["h1"]; !ok {
@@ -26,25 +28,67 @@ func TestWithRadioRecentHashesSeedsRing(t *testing.T) {
 	}
 }
 
-// TestWithRadioRecentHashesTrimsToCap verifies that an oversized seed keeps the
-// newest entries (input is oldest-first) and never exceeds the ring capacity.
-func TestWithRadioRecentHashesTrimsToCap(t *testing.T) {
-	hashes := make([]string, RadioRecentCap+5)
+// TestWithRadioRecentPlaysTrimsToMax verifies that an oversized seed keeps the
+// newest entries (input is oldest-first) and never exceeds RadioRecentMax.
+func TestWithRadioRecentPlaysTrimsToMax(t *testing.T) {
+	hashes := make([]string, RadioRecentMax+5)
 	for i := range hashes {
 		hashes[i] = fmt.Sprintf("h%d", i)
 	}
 
-	m := New(context.Background(), WithRadioRecentHashes(hashes))
+	m := New(context.Background(), WithRadioRecentPlays(recentPlaysNow(hashes...)))
 
-	if len(m.radio.recentHashes) != RadioRecentCap {
-		t.Fatalf("ring length = %d, want %d", len(m.radio.recentHashes), RadioRecentCap)
+	got := m.radioRecentHashes()
+	if len(got) != RadioRecentMax {
+		t.Fatalf("history length = %d, want %d", len(got), RadioRecentMax)
 	}
-	if m.radio.recentHashes[0] != "h5" {
-		t.Errorf("oldest kept = %q, want %q (oldest 5 dropped)", m.radio.recentHashes[0], "h5")
+	if got[0] != "h5" {
+		t.Errorf("oldest kept = %q, want %q (oldest 5 dropped)", got[0], "h5")
 	}
-	last := hashes[len(hashes)-1]
-	if m.radio.recentHashes[RadioRecentCap-1] != last {
-		t.Errorf("newest kept = %q, want %q", m.radio.recentHashes[RadioRecentCap-1], last)
+	if last := hashes[len(hashes)-1]; got[RadioRecentMax-1] != last {
+		t.Errorf("newest kept = %q, want %q", got[RadioRecentMax-1], last)
+	}
+}
+
+// TestRecentHistoryOutlivesManySelections is the regression for repeats across
+// restarts: the history used to hold only the last 30 tracks, so a long
+// session pushed earlier tracks out and they lost their penalty. A track heard
+// a day ago must still be penalized after hundreds of later selections.
+func TestRecentHistoryOutlivesManySelections(t *testing.T) {
+	now := time.Now()
+	m := New(context.Background(), WithRadioRecentPlays([]db.RecentPlay{
+		{Hash: "yesterday", PlayedAt: now.Add(-24 * time.Hour).Unix()},
+	}))
+	for i := range 300 {
+		m = m.radioNoteRecentAt(fmt.Sprintf("later%d", i), now)
+	}
+
+	if _, ok := m.radioRecentSetAt(now)["yesterday"]; !ok {
+		t.Error("a track heard a day ago lost its recent penalty after 300 later selections")
+	}
+}
+
+// TestRecentHistoryExpiresByAge verifies that a track leaves the recent set
+// once it is older than RadioRecentWindow, both when the set is read and when
+// a later note prunes the history.
+func TestRecentHistoryExpiresByAge(t *testing.T) {
+	now := time.Now()
+	m := New(context.Background(), WithRadioRecentPlays([]db.RecentPlay{
+		{Hash: "old", PlayedAt: now.Add(-RadioRecentWindow - time.Minute).Unix()},
+		{Hash: "fresh", PlayedAt: now.Add(-time.Minute).Unix()},
+	}))
+
+	set := m.radioRecentSetAt(now)
+	if _, ok := set["old"]; ok {
+		t.Errorf("track older than the window still penalized: %v", set)
+	}
+	if _, ok := set["fresh"]; !ok {
+		t.Errorf("track inside the window not penalized: %v", set)
+	}
+
+	m = m.radioNoteRecentAt("next", now)
+	if got := m.radioRecentHashes(); !slices.Equal(got, []string{"fresh", "next"}) {
+		t.Errorf("history after note = %v, want [fresh next]", got)
 	}
 }
 
@@ -52,7 +96,7 @@ func TestWithRadioRecentHashesTrimsToCap(t *testing.T) {
 // the first post-restart scoring pass, a track carried in from play history
 // scores below an otherwise identical track that was not recently heard.
 func TestSeededRecentHashPenalisedOnFirstBatch(t *testing.T) {
-	m := New(context.Background(), WithRadioRecentHashes([]string{"recent"}))
+	m := New(context.Background(), WithRadioRecentPlays(recentPlaysNow("recent")))
 
 	tracks := []library.Track{
 		{Hash: "recent", Artist: "Alice", Album: "A", Genre: "jazz"},
@@ -80,7 +124,7 @@ func TestSeededRecentHashPenalisedOnFirstBatch(t *testing.T) {
 func TestRadioBatchAppendsToSeededRing(t *testing.T) {
 	m := newModelWithTracks()
 	m.radio.enabled = true
-	m = applyOptions(m, WithRadioRecentHashes([]string{"seeded"}))
+	m = applyOptions(m, WithRadioRecentPlays(recentPlaysNow("seeded")))
 
 	m, _ = m.handleRadioBatchEnqueuedMsg(RadioBatchEnqueuedMsg{
 		Entries:     []queue.Entry{{ID: 1, Hash: "h1", Path: "/a1.flac"}},
@@ -99,7 +143,7 @@ func TestRadioBatchAppendsToSeededRing(t *testing.T) {
 }
 
 // TestManualPlayNotedInRecentRing verifies that a counted listen feeds radio's
-// recent-history ring even though radio did not pick the track, so hand-picked
+// recent history even though radio did not pick the track, so hand-picked
 // tracks get the same avoidance as radio-enqueued ones.
 func TestManualPlayNotedInRecentRing(t *testing.T) {
 	m := newModelWithTracks()
@@ -125,21 +169,15 @@ func TestSkippedPlayNotNotedInRecentRing(t *testing.T) {
 }
 
 // TestRadioNoteRecentDedupesAndRefreshes verifies that re-hearing a track moves
-// it to the newest slot instead of occupying several of the RadioRecentCap
-// slots, which would push genuinely distinct tracks out of the ring early.
+// it to the newest position and refreshes its time instead of holding several
+// entries.
 func TestRadioNoteRecentDedupesAndRefreshes(t *testing.T) {
-	m := New(context.Background(), WithRadioRecentHashes([]string{"a", "b", "c"}))
+	m := New(context.Background(), WithRadioRecentPlays(recentPlaysNow("a", "b", "c")))
 
 	m = m.radioNoteRecent("a")
 
-	want := []string{"b", "c", "a"}
-	if len(m.radio.recentHashes) != len(want) {
-		t.Fatalf("ring = %v, want %v", m.radio.recentHashes, want)
-	}
-	for i := range want {
-		if m.radio.recentHashes[i] != want[i] {
-			t.Fatalf("ring = %v, want %v", m.radio.recentHashes, want)
-		}
+	if got, want := m.radioRecentHashes(), []string{"b", "c", "a"}; !slices.Equal(got, want) {
+		t.Fatalf("history = %v, want %v", got, want)
 	}
 }
 
@@ -151,9 +189,19 @@ func TestRadioNoteRecentIgnoresEmptyHash(t *testing.T) {
 
 	m = m.radioNoteRecent("")
 
-	if len(m.radio.recentHashes) != 0 {
-		t.Errorf("ring = %v, want empty", m.radio.recentHashes)
+	if len(m.radio.recent) != 0 {
+		t.Errorf("history = %v, want empty", m.radio.recent)
 	}
+}
+
+// recentPlaysNow builds a seed of hashes heard just now, oldest-first.
+func recentPlaysNow(hashes ...string) []db.RecentPlay {
+	now := time.Now().Unix()
+	plays := make([]db.RecentPlay, 0, len(hashes))
+	for i, h := range hashes {
+		plays = append(plays, db.RecentPlay{Hash: h, PlayedAt: now - int64(len(hashes)-i)})
+	}
+	return plays
 }
 
 func applyOptions(m Model, opts ...Option) Model {

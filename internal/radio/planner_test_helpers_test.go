@@ -69,6 +69,8 @@ func planInput(t *testing.T, candidates []library.Track) PlanInput {
 		// candidate, which makes assertions about *which* tracks were chosen
 		// stable without weakening the pool, cap, or partition logic.
 		Rand: FailingRand(),
+		// Input order breaks score ties, so "highest-scored" names one track.
+		TieBreak: InputOrder(),
 	}
 }
 

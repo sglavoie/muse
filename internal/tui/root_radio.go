@@ -18,7 +18,9 @@ type radioState struct {
 	syntheticSeed  *radio.SeedTrack // non-nil = use directly instead of hash lookup
 	enqueuePending bool
 	requestID      uint64
-	recentHashes   []string // ring buffer, cap RadioRecentCap
+	// recent is the recently-selected history, oldest-first, one entry per
+	// track; see radioNoteRecent.
+	recent []radioRecent
 	// stoppedByUser records that playback ended because the user asked it to —
 	// an explicit Stop, or a stop-after-current that ran to completion — rather
 	// than because the queue ran out. It suspends automatic refills until the
@@ -46,10 +48,24 @@ const (
 	radioLowWaterMark = 2
 )
 
-// RadioRecentCap is the capacity of the radio recent-hashes ring buffer.
-// Exported so startup can ask the database for exactly that many recently
-// played hashes when seeding the ring.
-const RadioRecentCap = 30
+// RadioRecentWindow is how long a heard or selected track stays penalized in
+// radio's recent history. It is a time span, not a count: a count let a long
+// session push tracks out of the history after a few dozen selections, and
+// the same top-ranked tracks then came straight back, most visibly right after
+// a restart. Startup seeds the history with every track counted-played inside
+// this window.
+const RadioRecentWindow = 7 * 24 * time.Hour
+
+// RadioRecentMax bounds the history's memory for very heavy listening. It is a
+// safety limit, not the avoidance policy: RadioRecentWindow is.
+const RadioRecentMax = 5000
+
+// radioRecent is one track in radio's recent history and when it was last
+// heard or selected.
+type radioRecent struct {
+	hash string
+	at   time.Time
+}
 
 // radioToggle flips radio mode on or off, notifies the user, and kicks off an
 // initial enqueue when enabling.
@@ -341,42 +357,66 @@ func djPlanAndPrepare(msg RadioBatchEnqueuedMsg, in djInputs, req radio.PlanRequ
 	return msg
 }
 
-// radioNoteRecent records hash as just-heard in the recent-history ring,
-// moving it to the newest position if it is already there so a repeat cannot
-// consume several of the RadioRecentCap slots. Called for radio-enqueued
-// tracks and for manually played ones alike: a hand-picked track is just as
-// recently heard as a radio-picked one, and radio should avoid both.
+// radioNoteRecent records hash as just heard or selected, moving it to the
+// newest position if it is already there so a repeat holds one entry. Called
+// for radio-enqueued tracks and for manually played ones alike: a hand-picked
+// track is just as recently heard as a radio-picked one, and radio should
+// avoid both.
 func (m Model) radioNoteRecent(hash string) Model {
+	return m.radioNoteRecentAt(hash, time.Now())
+}
+
+// radioNoteRecentAt is radioNoteRecent with an explicit timestamp. Entries
+// that have aged out of RadioRecentWindow are dropped on the way.
+func (m Model) radioNoteRecentAt(hash string, at time.Time) Model {
 	if hash == "" {
 		return m
 	}
-	ring := make([]string, 0, len(m.radio.recentHashes)+1)
-	for _, h := range m.radio.recentHashes {
-		if h != hash {
-			ring = append(ring, h)
+	cutoff := at.Add(-RadioRecentWindow)
+	kept := make([]radioRecent, 0, len(m.radio.recent)+1)
+	for _, r := range m.radio.recent {
+		if r.hash != hash && r.at.After(cutoff) {
+			kept = append(kept, r)
 		}
 	}
-	m.radio.recentHashes = trimRadioRecent(append(ring, hash))
+	m.radio.recent = trimRadioRecent(append(kept, radioRecent{hash: hash, at: at}))
 	return m
 }
 
-// radioRecentSet returns the recent-history ring as a set, the form
-// radio.ScoreAll takes to apply its recently-played penalty.
+// radioRecentSet returns the tracks still inside RadioRecentWindow as a set,
+// the form radio.ScoreAll takes to apply its recently-played penalty.
 func (m Model) radioRecentSet() map[string]struct{} {
-	recentSet := make(map[string]struct{}, len(m.radio.recentHashes))
-	for _, h := range m.radio.recentHashes {
-		recentSet[h] = struct{}{}
+	return m.radioRecentSetAt(time.Now())
+}
+
+// radioRecentSetAt is radioRecentSet evaluated at now.
+func (m Model) radioRecentSetAt(now time.Time) map[string]struct{} {
+	cutoff := now.Add(-RadioRecentWindow)
+	recentSet := make(map[string]struct{}, len(m.radio.recent))
+	for _, r := range m.radio.recent {
+		if r.at.After(cutoff) {
+			recentSet[r.hash] = struct{}{}
+		}
 	}
 	return recentSet
 }
 
-// trimRadioRecent drops the oldest entries so the ring holds at most
-// RadioRecentCap hashes, keeping the most recently appended ones.
-func trimRadioRecent(hashes []string) []string {
-	if len(hashes) <= RadioRecentCap {
-		return hashes
+// radioRecentHashes lists the history's hashes, oldest-first.
+func (m Model) radioRecentHashes() []string {
+	out := make([]string, 0, len(m.radio.recent))
+	for _, r := range m.radio.recent {
+		out = append(out, r.hash)
 	}
-	return hashes[len(hashes)-RadioRecentCap:]
+	return out
+}
+
+// trimRadioRecent drops the oldest entries so the history holds at most
+// RadioRecentMax tracks, keeping the most recently appended ones.
+func trimRadioRecent(entries []radioRecent) []radioRecent {
+	if len(entries) <= RadioRecentMax {
+		return entries
+	}
+	return entries[len(entries)-RadioRecentMax:]
 }
 
 // buildTimeGenreBonus converts hour-genre affinity rows into a bonus map for

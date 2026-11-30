@@ -7,10 +7,10 @@ import (
 	"github.com/sglavoie/muse/internal/db"
 )
 
-// TestReadRecentPlayedHashes_OldestFirstDeduped verifies that the reader
+// TestReadRecentPlays_OldestFirstDeduped verifies that the reader
 // returns one entry per track, ordered oldest-first by the track's most recent
 // counted play, so the result can be appended straight into radio's ring.
-func TestReadRecentPlayedHashes_OldestFirstDeduped(t *testing.T) {
+func TestReadRecentPlays_OldestFirstDeduped(t *testing.T) {
 	d := openMigratedDB(t)
 	now := time.Now().Unix()
 	for _, h := range []string{"h1", "h2", "h3"} {
@@ -18,23 +18,24 @@ func TestReadRecentPlayedHashes_OldestFirstDeduped(t *testing.T) {
 	}
 	w := newWriter(t, d)
 
-	plays := []db.PlayRecord{
+	records := []db.PlayRecord{
 		{Hash: "h1", PlayedAt: now - 300, ListenedSecs: 60, Counted: true},
 		{Hash: "h2", PlayedAt: now - 200, ListenedSecs: 60, Counted: true},
 		{Hash: "h3", PlayedAt: now - 100, ListenedSecs: 60, Counted: true},
 		// h1 heard again most recently: it must sort last, exactly once.
 		{Hash: "h1", PlayedAt: now - 50, ListenedSecs: 60, Counted: true},
 	}
-	for _, p := range plays {
+	for _, p := range records {
 		if err := w.RecordListen(p); err != nil {
 			t.Fatalf("RecordListen %s: %v", p.Hash, err)
 		}
 	}
 
-	got, err := d.ReadRecentPlayedHashes(10)
+	plays, err := d.ReadRecentPlays(0, 10)
 	if err != nil {
-		t.Fatalf("ReadRecentPlayedHashes: %v", err)
+		t.Fatalf("ReadRecentPlays: %v", err)
 	}
+	got := recentHashes(plays)
 	want := []string{"h2", "h3", "h1"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -46,10 +47,10 @@ func TestReadRecentPlayedHashes_OldestFirstDeduped(t *testing.T) {
 	}
 }
 
-// TestReadRecentPlayedHashes_SkipsExcluded verifies that uncounted plays
+// TestReadRecentPlays_SkipsExcluded verifies that uncounted plays
 // (skips) are not treated as "recently heard": they are filtered out by the
 // counted-only play_history view.
-func TestReadRecentPlayedHashes_SkipsExcluded(t *testing.T) {
+func TestReadRecentPlays_SkipsExcluded(t *testing.T) {
 	d := openMigratedDB(t)
 	now := time.Now().Unix()
 	insertTrack(t, d, "h1", "/a.flac")
@@ -63,18 +64,19 @@ func TestReadRecentPlayedHashes_SkipsExcluded(t *testing.T) {
 		t.Fatalf("RecordListen h2: %v", err)
 	}
 
-	got, err := d.ReadRecentPlayedHashes(10)
+	plays, err := d.ReadRecentPlays(0, 10)
 	if err != nil {
-		t.Fatalf("ReadRecentPlayedHashes: %v", err)
+		t.Fatalf("ReadRecentPlays: %v", err)
 	}
+	got := recentHashes(plays)
 	if len(got) != 1 || got[0] != "h1" {
 		t.Fatalf("got %v, want [h1]", got)
 	}
 }
 
-// TestReadRecentPlayedHashes_LimitKeepsNewest verifies that the limit trims the
+// TestReadRecentPlays_LimitKeepsNewest verifies that the limit trims the
 // oldest tracks rather than the newest ones.
-func TestReadRecentPlayedHashes_LimitKeepsNewest(t *testing.T) {
+func TestReadRecentPlays_LimitKeepsNewest(t *testing.T) {
 	d := openMigratedDB(t)
 	now := time.Now().Unix()
 	for _, h := range []string{"h1", "h2", "h3"} {
@@ -87,25 +89,61 @@ func TestReadRecentPlayedHashes_LimitKeepsNewest(t *testing.T) {
 		now += 10
 	}
 
-	got, err := d.ReadRecentPlayedHashes(2)
+	plays, err := d.ReadRecentPlays(0, 2)
 	if err != nil {
-		t.Fatalf("ReadRecentPlayedHashes: %v", err)
+		t.Fatalf("ReadRecentPlays: %v", err)
 	}
+	got := recentHashes(plays)
 	want := []string{"h2", "h3"}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
 
-// TestReadRecentPlayedHashes_NonPositiveLimit verifies the reader short-circuits
+// TestReadRecentPlays_NonPositiveLimit verifies the reader short-circuits
 // rather than emitting `LIMIT 0` / `LIMIT -1` semantics.
-func TestReadRecentPlayedHashes_NonPositiveLimit(t *testing.T) {
+func TestReadRecentPlays_NonPositiveLimit(t *testing.T) {
 	d := openMigratedDB(t)
-	got, err := d.ReadRecentPlayedHashes(0)
+	plays, err := d.ReadRecentPlays(0, 0)
 	if err != nil {
-		t.Fatalf("ReadRecentPlayedHashes: %v", err)
+		t.Fatalf("ReadRecentPlays: %v", err)
 	}
+	got := recentHashes(plays)
 	if len(got) != 0 {
 		t.Fatalf("got %v, want empty", got)
 	}
+}
+
+// TestReadRecentPlays_SinceBoundsWindow verifies that plays older than since
+// are left out and that each entry carries the track's latest play time.
+func TestReadRecentPlays_SinceBoundsWindow(t *testing.T) {
+	d := openMigratedDB(t)
+	now := time.Now().Unix()
+	insertTrack(t, d, "old", "/old.flac")
+	insertTrack(t, d, "new", "/new.flac")
+	w := newWriter(t, d)
+	for _, p := range []db.PlayRecord{
+		{Hash: "old", PlayedAt: now - 1000, ListenedSecs: 60, Counted: true},
+		{Hash: "new", PlayedAt: now - 10, ListenedSecs: 60, Counted: true},
+	} {
+		if err := w.RecordListen(p); err != nil {
+			t.Fatalf("RecordListen %s: %v", p.Hash, err)
+		}
+	}
+
+	plays, err := d.ReadRecentPlays(now-500, 10)
+	if err != nil {
+		t.Fatalf("ReadRecentPlays: %v", err)
+	}
+	if len(plays) != 1 || plays[0] != (db.RecentPlay{Hash: "new", PlayedAt: now - 10}) {
+		t.Fatalf("got %+v, want only new at %d", plays, now-10)
+	}
+}
+
+func recentHashes(plays []db.RecentPlay) []string {
+	out := make([]string, 0, len(plays))
+	for _, p := range plays {
+		out = append(out, p.Hash)
+	}
+	return out
 }

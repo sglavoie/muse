@@ -116,7 +116,7 @@ func (m Model) captureDJInputs(now time.Time) djInputs {
 		tracks:     m.library.Index.Tracks(),
 		trackTags:  snapshotTrackTags(m.trackTags),
 		favorites:  snapshotStringSet(m.favoriteHashes),
-		recent:     m.radioRecentSet(),
+		recent:     m.radioRecentSetAt(now),
 		protected:  m.djProtectedHashes(),
 		dismissed:  snapshotStringSet(m.dismissedHashes),
 		catalogErr: errors.Join(m.tagCacheErr, m.trackTagCacheErr),

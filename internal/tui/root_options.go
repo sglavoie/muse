@@ -2,6 +2,7 @@ package tui
 
 import (
 	"log/slog"
+	"time"
 
 	"github.com/sglavoie/muse/internal/config"
 	"github.com/sglavoie/muse/internal/db"
@@ -397,13 +398,20 @@ func WithDJRecipeWriter(w djRecipeWriter) Option {
 	return func(m *Model) { m.djRecipeWriter = w }
 }
 
-// WithRadioRecentHashes seeds the radio recent-history ring buffer, e.g. from
-// play history at startup so avoidance of just-heard tracks survives a
-// restart. Input is oldest-first; entries beyond RadioRecentCap are dropped
-// from the front.
-func WithRadioRecentHashes(hashes []string) Option {
+// WithRadioRecentPlays seeds radio's recent history, e.g. from play history at
+// startup so avoidance of just-heard tracks survives a restart. Input is
+// oldest-first with one entry per track; entries beyond RadioRecentMax are
+// dropped from the front, and entries outside RadioRecentWindow are ignored
+// when the history is read.
+func WithRadioRecentPlays(plays []db.RecentPlay) Option {
 	return func(m *Model) {
-		m.radio.recentHashes = trimRadioRecent(append([]string(nil), hashes...))
+		recent := make([]radioRecent, 0, len(plays))
+		for _, p := range plays {
+			if p.Hash != "" {
+				recent = append(recent, radioRecent{hash: p.Hash, at: time.Unix(p.PlayedAt, 0)})
+			}
+		}
+		m.radio.recent = trimRadioRecent(recent)
 	}
 }
 

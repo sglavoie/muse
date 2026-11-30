@@ -1,6 +1,7 @@
 package radio
 
 import (
+	mathrand "math/rand/v2"
 	"time"
 
 	"github.com/sglavoie/muse/internal/library"
@@ -28,7 +29,7 @@ type PlanInput struct {
 	TrackTags map[string]map[int64]struct{}
 
 	FavoriteHashes map[string]struct{}
-	// RecentHashes is the bounded recently-played ring. Membership is a
+	// RecentHashes is the time-windowed recently-played set. Membership is a
 	// scoring penalty, which is how radio avoids repeating itself without
 	// ever making a track unreachable.
 	RecentHashes map[string]struct{}
@@ -68,6 +69,10 @@ type PlanInput struct {
 	Clock Clock
 	// Rand drives weighted selection. Nil falls back to CryptoRand.
 	Rand RandSource
+	// TieBreak orders candidates whose scores tie; see shuffleCandidates. Nil
+	// falls back to a fast, randomly seeded generator. Tests that pin which
+	// tied track wins inject InputOrder.
+	TieBreak RandSource
 }
 
 // now returns the instant discovery classification is evaluated against.
@@ -340,6 +345,7 @@ func scoreCandidates(in PlanInput, pool []Candidate, behavioral bool) []TrackSco
 	for _, c := range pool {
 		tracks = append(tracks, c.Track)
 	}
+	shuffleCandidates(tracks, in.TieBreak)
 	input := ScoreInput{
 		Seed:            in.Request.Seed.SeedTrack(),
 		AllTracks:       tracks,
@@ -354,6 +360,33 @@ func scoreCandidates(in PlanInput, pool []Candidate, behavioral bool) []TrackSco
 		input.TimeGenreBonus = in.TimeGenreBonus
 	}
 	return ScoreAll(input)
+}
+
+// shuffleCandidates randomizes the order ScoreAll sees, which is the order its
+// stable sort leaves tied scores in.
+//
+// Ties are the norm, not the exception: with a whole-library seed there is no
+// genre, artist, album or tag to match, so most of a pool scores the same.
+// Left in library order, the picker's top-3n window and the hydration
+// targets were the same alphabetically-first tracks on every plan, and those
+// tracks played again as soon as the recent-history penalty let them go.
+func shuffleCandidates(tracks []library.Track, src RandSource) {
+	if src == nil {
+		mathrand.Shuffle(len(tracks), func(i, j int) { tracks[i], tracks[j] = tracks[j], tracks[i] }) //nolint:gosec // non-security random for tie order
+		return
+	}
+	for i := len(tracks) - 1; i > 0; i-- {
+		raw, err := src.Float64()
+		if err != nil {
+			return
+		}
+		r, ok := unitInterval(raw)
+		if !ok {
+			return
+		}
+		j := min(int(r*float64(i+1)), i)
+		tracks[i], tracks[j] = tracks[j], tracks[i]
+	}
 }
 
 // candidatesByKey indexes both pools so a pick can be paired back with the

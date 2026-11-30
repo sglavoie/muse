@@ -45,10 +45,10 @@ type RestoredSession struct {
 	// RadioMode from the persisted session row (default: false).
 	RadioMode bool
 
-	// RecentHashes are the most recently played track hashes, oldest-first,
-	// used to seed radio's recent-history avoidance so it survives a restart.
-	// Empty when play history is empty or unreadable.
-	RecentHashes []string
+	// RecentPlays are the tracks counted-played within tui.RadioRecentWindow,
+	// oldest-first, used to seed radio's recent-history avoidance so it
+	// survives a restart. Empty when play history is empty or unreadable.
+	RecentPlays []db.RecentPlay
 
 	// Volume is the last-saved volume percentage (0–100).
 	// Negative means no volume was persisted; callers should fall back to default.

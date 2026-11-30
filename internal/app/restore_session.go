@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"math"
 	"os"
+	"time"
 
 	"github.com/sglavoie/muse/internal/db"
 	"github.com/sglavoie/muse/internal/player"
@@ -36,14 +37,15 @@ func RestoreSession(database *db.DB, writer *db.Writer) (*RestoredSession, error
 	// starts empty on every launch and tracks heard in the previous session
 	// get no penalty. A failure here is not fatal: radio simply falls back to
 	// the pre-existing behaviour.
-	recentHashes, err := database.ReadRecentPlayedHashes(tui.RadioRecentCap)
+	since := time.Now().Add(-tui.RadioRecentWindow).Unix()
+	recentPlays, err := database.ReadRecentPlays(since, tui.RadioRecentMax)
 	if err != nil {
-		slog.Warn("restore session: read recent played hashes", "err", err)
-		recentHashes = nil
+		slog.Warn("restore session: read recent plays", "err", err)
+		recentPlays = nil
 	}
 
 	restored := buildRestoredSession(queueEntries, playerTracks, sess)
-	restored.RecentHashes = recentHashes
+	restored.RecentPlays = recentPlays
 	restored.DJ, restored.DJStateErr = restoreDJSession(database)
 	return restored, nil
 }

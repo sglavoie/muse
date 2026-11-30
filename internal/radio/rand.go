@@ -70,6 +70,13 @@ func SequenceRand(values ...float64) RandSource {
 	})
 }
 
+// InputOrder returns a tie-break source that leaves candidates in input
+// order: every Fisher-Yates step swaps an element with itself. Use it as
+// PlanInput.TieBreak in tests that pin which of several tied tracks wins.
+func InputOrder() RandSource {
+	return FixedRand(math.Nextafter(1, 0))
+}
+
 // FailingRand returns a RandSource that always fails, exercising the
 // deterministic highest-score fallback.
 func FailingRand() RandSource {
