@@ -253,46 +253,116 @@ func PlanFrom(in PlanInput, pools Pools) PlanResult {
 		return result
 	}
 
-	tracks := selectBatch(in, pools, target)
-	result := summarize(tracks, target, in.Request.BatchSize)
+	sel := selectBatch(in, pools, target)
+	result := summarize(sel, target, in.Request.BatchSize)
 	result.Rejections = pools.Rejections
 	result.NextAllocation = next
 	return result
 }
 
-// selectBatch fills the discovery quota, then the familiar quota, then relaxes
-// the discovery target to backfill whatever is left.
+// selection is one batch's picks plus, per pool, how many recently heard
+// candidates were left out so a fresh track could play instead.
+type selection struct {
+	tracks        []PlannedTrack
+	discoveryHeld int
+	familiarHeld  int
+}
+
+// selectBatch fills the discovery and familiar quotas from tracks not heard
+// recently, backfills each from the other pool's fresh tracks, and only then
+// falls back to recently heard ones.
 //
-// Both quotas are drawn by one picker, so the artist-diversity cap and
+// The recent-history penalty alone is not enough to stop repeats when a pool
+// is small. "Familiar" means played in the last 90 days, which for a young
+// play history is a few dozen tracks, most of them heard this week; a familiar
+// quota filled at any cost then replays them batch after batch while thousands
+// of unheard tracks wait. Holding recently heard tracks back until both pools
+// run out of fresh ones lets the discovery pool absorb that pressure, and the
+// batch still never comes back short while anything is eligible.
+//
+// Every quota is drawn by one picker, so the artist-diversity cap and
 // duplicate suppression apply across the whole batch instead of once per pool.
 // Filters are never relaxed: both pools already contain only tracks that
 // satisfied them.
-func selectBatch(in PlanInput, pools Pools, target int) []PlannedTrack {
+func selectBatch(in PlanInput, pools Pools, target int) selection {
 	batchSize := in.Request.BatchSize
 	discoveryScored := scoreCandidates(in, pools.Discovery, true)
 	familiarScored := scoreCandidates(in, pools.Familiar, true)
+	discoveryFresh := withoutRecent(discoveryScored, in.RecentHashes)
+	familiarFresh := withoutRecent(familiarScored, in.RecentHashes)
 	byKey := candidatesByKey(pools)
 	p := newPicker(batchSize, in.artistFraction(), in.Rand)
 
-	discovery := p.pick(discoveryScored, target)
-	familiar := p.pick(familiarScored, batchSize-target)
-	if missing := batchSize - len(discovery) - len(familiar); missing > 0 {
-		discovery = append(discovery, p.pick(discoveryScored, missing)...)
-	}
-	if missing := batchSize - len(discovery) - len(familiar); missing > 0 {
-		familiar = append(familiar, p.pick(familiarScored, missing)...)
+	discovery := p.pick(discoveryFresh, target)
+	familiar := p.pick(familiarFresh, batchSize-target)
+	// Backfill in order of preference. The picker never returns a track twice,
+	// so the full pools can follow their fresh subsets.
+	for _, step := range []struct {
+		scored    []TrackScore
+		discovery bool
+	}{
+		{discoveryFresh, true},
+		{familiarFresh, false},
+		{discoveryScored, true},
+		{familiarScored, false},
+	} {
+		missing := batchSize - len(discovery) - len(familiar)
+		if missing <= 0 {
+			break
+		}
+		if step.discovery {
+			discovery = append(discovery, p.pick(step.scored, missing)...)
+		} else {
+			familiar = append(familiar, p.pick(step.scored, missing)...)
+		}
 	}
 
 	clock := FixedClock(in.now())
-	return interleave(
-		plannedFrom(discovery, byKey, clock),
-		plannedFrom(familiar, byKey, clock),
-	)
+	return selection{
+		tracks: interleave(
+			plannedFrom(discovery, byKey, clock),
+			plannedFrom(familiar, byKey, clock),
+		),
+		discoveryHeld: min(max(0, target-len(discovery)), unpickedRecent(p, discoveryScored, in.RecentHashes)),
+		familiarHeld:  min(max(0, batchSize-target-len(familiar)), unpickedRecent(p, familiarScored, in.RecentHashes)),
+	}
+}
+
+// withoutRecent returns the scored tracks not in recent, keeping their order.
+func withoutRecent(scored []TrackScore, recent map[string]struct{}) []TrackScore {
+	if len(recent) == 0 {
+		return scored
+	}
+	fresh := make([]TrackScore, 0, len(scored))
+	for _, ts := range scored {
+		if !isRecent(ts.Track, recent) {
+			fresh = append(fresh, ts)
+		}
+	}
+	return fresh
+}
+
+// unpickedRecent counts the recently heard tracks in scored that the picker
+// left out.
+func unpickedRecent(p *picker, scored []TrackScore, recent map[string]struct{}) int {
+	n := 0
+	for _, ts := range scored {
+		if isRecent(ts.Track, recent) && !p.picked(ts.Track) {
+			n++
+		}
+	}
+	return n
+}
+
+func isRecent(t library.Track, recent map[string]struct{}) bool {
+	return t.Hash != "" && hasHash(recent, t.Hash)
 }
 
 // summarize turns a selection into a PlanResult, recording every quota the
-// candidates could not fill.
-func summarize(tracks []PlannedTrack, target, batchSize int) PlanResult {
+// candidates could not fill and whether recently heard tracks were held back
+// to leave it short.
+func summarize(sel selection, target, batchSize int) PlanResult {
+	tracks := sel.tracks
 	result := PlanResult{Tracks: tracks, Outcome: PlanOutcomeOK, DiscoveryTarget: target}
 	if len(tracks) == 0 {
 		result.Outcome = PlanOutcomeEmpty
@@ -304,18 +374,14 @@ func summarize(tracks []PlannedTrack, target, batchSize int) PlanResult {
 	familiarTarget := batchSize - target
 	familiarGot := len(tracks) - discoveryGot
 	if discoveryGot < target {
-		result.Shortages = append(result.Shortages, Shortage{Kind: ShortageDiscovery, Want: target, Got: discoveryGot})
-		result.Reasons = append(result.Reasons, Reason{
-			Code:   ReasonDiscoveryRelaxed,
-			Detail: "not enough discovery tracks matched the filters",
-		})
+		result.Shortages = append(result.Shortages, Shortage{Kind: ShortageDiscovery, Want: target, Got: discoveryGot, Recent: sel.discoveryHeld})
+		result.Reasons = append(result.Reasons, quotaReason(sel.discoveryHeld, ReasonDiscoveryRelaxed, ReasonDiscoveryRecent,
+			"not enough discovery tracks matched the filters"))
 	}
 	if familiarGot < familiarTarget {
-		result.Shortages = append(result.Shortages, Shortage{Kind: ShortageFamiliar, Want: familiarTarget, Got: familiarGot})
-		result.Reasons = append(result.Reasons, Reason{
-			Code:   ReasonFamiliarRelaxed,
-			Detail: "not enough familiar tracks matched the filters",
-		})
+		result.Shortages = append(result.Shortages, Shortage{Kind: ShortageFamiliar, Want: familiarTarget, Got: familiarGot, Recent: sel.familiarHeld})
+		result.Reasons = append(result.Reasons, quotaReason(sel.familiarHeld, ReasonFamiliarRelaxed, ReasonFamiliarRecent,
+			"not enough familiar tracks matched the filters"))
 	}
 	if len(tracks) < batchSize {
 		result.Shortages = append(result.Shortages, Shortage{Kind: ShortageBatch, Want: batchSize, Got: len(tracks)})
@@ -328,6 +394,15 @@ func summarize(tracks []PlannedTrack, target, batchSize int) PlanResult {
 		result.Outcome = PlanOutcomeRelaxed
 	}
 	return result
+}
+
+// quotaReason explains a short quota: held back for freshness when recently
+// heard tracks could have filled it, relaxed for lack of candidates otherwise.
+func quotaReason(held int, relaxed, recent ReasonCode, relaxedDetail string) Reason {
+	if held > 0 {
+		return Reason{Code: recent, Detail: "recently heard tracks held back for fresh ones"}
+	}
+	return Reason{Code: relaxed, Detail: relaxedDetail}
 }
 
 // scoreCandidates runs the existing scorer over one pool. Behavioral inputs are

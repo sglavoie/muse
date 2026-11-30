@@ -76,6 +76,8 @@ var fixedReasonPhrases = map[radio.ReasonCode]string{
 	radio.ReasonAlreadyQueued:    "already playing or still queued",
 	radio.ReasonDiscoveryRelaxed: "discovery target relaxed to fill the batch",
 	radio.ReasonFamiliarRelaxed:  "familiar quota relaxed to fill the batch",
+	radio.ReasonFamiliarRecent:   "familiar tracks heard recently held back for fresh ones",
+	radio.ReasonDiscoveryRecent:  "discovery tracks heard recently held back for fresh ones",
 	radio.ReasonBatchShort:       "fewer eligible candidates than the batch size",
 }
 

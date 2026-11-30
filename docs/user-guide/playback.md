@@ -192,7 +192,9 @@ end of the song instead). The timer is not saved: quitting muse cancels it.
   plays, in three tabs:
   - **Tune** — a preset (Familiar 20%, Balanced 40%, Explore 80%, or Custom for
     anything you tune in between), the discovery percentage itself in ten-point
-    steps, an anchor mode (`Anchor` keeps scoring against the track you started
+    steps (a target, not a rule: when the familiar tracks were all heard in
+    the last seven days, fresh discovery tracks take their place rather than
+    repeating them), an anchor mode (`Anchor` keeps scoring against the track you started
     from, `Follow` re-anchors on every track change), and
     include/exclude filters on tags, genres, and artists. `ctrl+s` starts the
     session, or applies the draft to a session already running — the queue is
@@ -200,7 +202,7 @@ end of the song instead). The timer is not saved: quitting muse cancels it.
     interrupting it.
   - **Preview** — the batch the current draft would add, with the reason each
     track was picked, what was ruled out, and any shortage (say, "only 1 of 3
-    familiar tracks were available; discovery tracks filled the rest"). It is
+    familiar tracks selected: 2 heard recently were held back"). It is
     read-only: looking at a draft never changes what is playing or queued.
   - **Recipes** — named settings you can save, update, rename, and delete.
     A recipe stores settings only, not a queue or a seed: saving one changes

@@ -24,6 +24,10 @@ type Shortage struct {
 	Kind ShortageKind
 	Want int
 	Got  int
+	// Recent is how many of the missing selections were left out on purpose:
+	// tracks of this kind could have filled them but were heard recently, so
+	// fresh tracks of the other kind played instead.
+	Recent int
 }
 
 // Missing returns how many selections the quota came up short.

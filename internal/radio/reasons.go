@@ -44,6 +44,12 @@ const (
 	// filled. The freed slots went to discovery tracks, or stayed empty when
 	// the whole batch came up short.
 	ReasonFamiliarRelaxed ReasonCode = "familiar_relaxed"
+	// ReasonFamiliarRecent marks a familiar quota left short on purpose: the
+	// familiar tracks that could have filled it were heard recently, so fresh
+	// discovery tracks played instead.
+	ReasonFamiliarRecent ReasonCode = "familiar_recent"
+	// ReasonDiscoveryRecent is ReasonFamiliarRecent for the discovery quota.
+	ReasonDiscoveryRecent ReasonCode = "discovery_recent"
 	// ReasonBatchShort marks a batch that could not be filled to its
 	// requested size from the eligible candidates.
 	ReasonBatchShort ReasonCode = "batch_short"

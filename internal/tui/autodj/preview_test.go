@@ -330,3 +330,17 @@ func TestPreviewShortageDoesNotInventSubstitutions(t *testing.T) {
 		})
 	}
 }
+
+func TestPreviewShortageNamesRecentlyHeardHoldBack(t *testing.T) {
+	v := Preview{Status: PreviewReady, DiscoveryTarget: 2}
+	for range 4 {
+		v.Tracks = append(v.Tracks, PreviewTrack{Discovery: radio.DiscoveryNever})
+	}
+	v.Tracks = append(v.Tracks, PreviewTrack{Discovery: radio.DiscoveryFamiliar})
+	v.Shortages = radio.Shortages{{Kind: radio.ShortageFamiliar, Want: 3, Got: 1, Recent: 2}}
+
+	page := previewText(v)
+	assertContains(t, page, "Only 1 of 3 familiar tracks selected: 2 heard recently were held back.")
+	assertContains(t, page, "Added 2 extra discovery tracks instead.")
+	assertAbsent(t, page, "were available")
+}

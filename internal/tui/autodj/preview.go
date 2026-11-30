@@ -322,6 +322,17 @@ func (v Preview) rejectionLines(names map[int64]string) []previewLine {
 	return lines
 }
 
+// quotaShortText opens a quota shortage: either the tracks were not there, or
+// recently heard ones were held back on purpose.
+func quotaShortText(s radio.Shortage, label string) string {
+	tracks := text.Pluralize(s.Want, "track", "tracks")
+	if s.Recent > 0 {
+		return fmt.Sprintf("Only %d of %d %s %s selected: %d heard recently %s held back.",
+			s.Got, s.Want, label, tracks, s.Recent, text.Pluralize(s.Recent, "was", "were"))
+	}
+	return fmt.Sprintf("Only %d of %d %s %s %s available.", s.Got, s.Want, label, tracks, text.Pluralize(s.Want, "was", "were"))
+}
+
 // shortageText describes the completed batch, including any actual substitution.
 func (v Preview) shortageText(s radio.Shortage) string {
 	if s.Kind == radio.ShortageBatch {
@@ -334,8 +345,7 @@ func (v Preview) shortageText(s radio.Shortage) string {
 	if s.Kind == radio.ShortageFamiliar {
 		label, other = other, label
 	}
-	message := fmt.Sprintf("Only %d of %d %s %s %s available.", s.Got, s.Want, label,
-		text.Pluralize(s.Want, "track", "tracks"), text.Pluralize(s.Want, "was", "were"))
+	message := quotaShortText(s, label)
 	// Compare actual counts with both original quotas. A short batch may
 	// contain opposite-class tracks without having substituted any extras.
 	requested := len(v.Tracks)

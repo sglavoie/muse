@@ -21,7 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It now avoids anything heard or picked in the past seven days, including
   before a restart. Equally good candidates are also drawn in random order,
   so a session seeded from the whole library no longer favours artists near
-  the top of the alphabet.
+  the top of the alphabet. And when every familiar track was heard in the past
+  week, as happens with a young play history, the DJ plays fresh discovery
+  tracks instead of repeating them; the Preview tab says how many it held
+  back. Recently heard tracks still fill in when nothing fresh matches.
 
 ## [0.9.0] - 2026-11-12
 
