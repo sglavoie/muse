@@ -86,10 +86,8 @@ func restoreStartupPlayer(restored *RestoredSession, restorePlayer func(path str
 		return
 	}
 
-	for i, pt := range restored.PlayerTracks {
-		if pt.Hash != restored.CurrentHash {
-			continue
-		}
+	if i := restored.currentTrackIndex(); i >= 0 {
+		pt := restored.PlayerTracks[i]
 		if i < len(restored.QueueEntries) && restored.QueueEntries[i].Missing {
 			slog.Info("startup: skip restore for missing current track", "path", pt.Path)
 			return

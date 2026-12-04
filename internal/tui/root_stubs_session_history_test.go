@@ -10,6 +10,7 @@ type stubSessionWriter struct {
 	radioModeCalls []bool
 	positionCalls  []struct {
 		hash       string
+		queueID    int64
 		positionMs int64
 	}
 	volumeCalls []int
@@ -30,11 +31,12 @@ func (s *stubSessionWriter) WriteRadioMode(enabled bool) error {
 	return nil
 }
 
-func (s *stubSessionWriter) UpdateSessionPosition(hash string, positionMs int64) error {
+func (s *stubSessionWriter) UpdateSessionPosition(hash string, queueID int64, positionMs int64) error {
 	s.positionCalls = append(s.positionCalls, struct {
 		hash       string
+		queueID    int64
 		positionMs int64
-	}{hash, positionMs})
+	}{hash, queueID, positionMs})
 	return nil
 }
 

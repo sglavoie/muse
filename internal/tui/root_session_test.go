@@ -238,3 +238,25 @@ func TestInitSchedulesSessionTicker(t *testing.T) {
 		t.Fatal("Init must return a non-nil cmd (includes sessionTickCmd)")
 	}
 }
+
+// TestTrackChangedMsgSavesPlayingDuplicateRow verifies the session write names
+// the queue row that started, not just its track: with the same track queued
+// twice, restore needs the row to resume on the right copy instead of the first.
+func TestTrackChangedMsgSavesPlayingDuplicateRow(t *testing.T) {
+	sw := &stubSessionWriter{}
+	m := New(context.Background(), WithSessionWriter(sw))
+	m.queue.Entries = []queue.Entry{
+		{ID: 10, Hash: "dup", Path: "/dup.flac"},
+		{ID: 20, Hash: "mid", Path: "/mid.flac"},
+		{ID: 30, Hash: "dup", Path: "/dup.flac"},
+	}
+
+	_, cmd := m.Update(playback.TrackChangedMsg{Hash: "dup", QueueID: 30, Index: 2})
+	drainCmd(cmd)
+	if len(sw.positionCalls) != 1 {
+		t.Fatalf("expected 1 UpdateSessionPosition call, got %d", len(sw.positionCalls))
+	}
+	if got := sw.positionCalls[0].queueID; got != 30 {
+		t.Fatalf("saved queue row = %d, want 30", got)
+	}
+}

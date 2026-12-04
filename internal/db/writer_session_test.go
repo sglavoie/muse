@@ -175,7 +175,8 @@ func TestUpsertSession_PropagatesError(t *testing.T) {
 }
 
 // TestUpdateSessionPosition verifies that UpdateSessionPosition updates only
-// current_hash and position_ms, leaving shuffle and repeat_mode unchanged.
+// current_hash, current_queue_id and position_ms, leaving shuffle and
+// repeat_mode unchanged, and that ReadSession returns the queue row id.
 func TestUpdateSessionPosition(t *testing.T) {
 	d := openMigratedTestDB(t)
 	w := db.NewWriter(t.Context(), d.DB)
@@ -187,7 +188,7 @@ func TestUpdateSessionPosition(t *testing.T) {
 		t.Fatalf("UpsertSession setup: %v", err)
 	}
 
-	if err := w.UpdateSessionPosition("hashB", 9999); err != nil {
+	if err := w.UpdateSessionPosition("hashB", 42, 9999); err != nil {
 		t.Fatalf("UpdateSessionPosition: %v", err)
 	}
 
@@ -215,6 +216,13 @@ func TestUpdateSessionPosition(t *testing.T) {
 	if repeatMode != "one" {
 		t.Errorf("repeat_mode = %q; want one (unchanged)", repeatMode)
 	}
+	row, err := d.ReadSession()
+	if err != nil {
+		t.Fatalf("ReadSession: %v", err)
+	}
+	if row.CurrentQueueID != 42 {
+		t.Errorf("CurrentQueueID = %d; want 42", row.CurrentQueueID)
+	}
 }
 
 // TestUpdateSessionPosition_NullHash verifies that an empty hash stores NULL.
@@ -222,16 +230,20 @@ func TestUpdateSessionPosition_NullHash(t *testing.T) {
 	d := openMigratedTestDB(t)
 	w := db.NewWriter(t.Context(), d.DB)
 
-	if err := w.UpdateSessionPosition("", 500); err != nil {
+	if err := w.UpdateSessionPosition("", 7, 500); err != nil {
 		t.Fatalf("UpdateSessionPosition: %v", err)
 	}
 
 	var hash sql.NullString
-	if err := d.QueryRow(`SELECT current_hash FROM session WHERE id=1`).Scan(&hash); err != nil {
+	var queueID int64
+	if err := d.QueryRow(`SELECT current_hash, current_queue_id FROM session WHERE id=1`).Scan(&hash, &queueID); err != nil {
 		t.Fatalf("query session: %v", err)
 	}
 	if hash.Valid {
 		t.Errorf("current_hash = %v; want NULL for empty hash arg", hash)
+	}
+	if queueID != 0 {
+		t.Errorf("current_queue_id = %d; want 0 when no track is current", queueID)
 	}
 }
 

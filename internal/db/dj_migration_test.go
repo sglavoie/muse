@@ -119,12 +119,19 @@ func TestMigrateDown_RemovesDJTablesAndPreservesTransport(t *testing.T) {
 	}
 
 	// Everything the DJ migration did not create must still be there.
-	session, err := d.ReadSession()
-	if err != nil {
-		t.Fatalf("ReadSession after rollback: %v", err)
+	// Read with plain SQL: ReadSession expects the current schema, and later
+	// migrations have added session columns this rolled-back schema lacks.
+	var (
+		hash       string
+		positionMs int64
+		repeatMode string
+	)
+	if err := d.QueryRow(`SELECT current_hash, position_ms, repeat_mode FROM session WHERE id = 1`).
+		Scan(&hash, &positionMs, &repeatMode); err != nil {
+		t.Fatalf("read session after rollback: %v", err)
 	}
-	if session == nil || session.CurrentHash != "abc" || session.PositionMs != 42_000 || session.RepeatMode != "all" {
-		t.Errorf("transport session = %+v after rollback, want the pre-rollback values", session)
+	if hash != "abc" || positionMs != 42_000 || repeatMode != "all" {
+		t.Errorf("transport session = (%q, %d, %q) after rollback, want the pre-rollback values", hash, positionMs, repeatMode)
 	}
 	tags, err := d.ReadTags()
 	if err != nil {

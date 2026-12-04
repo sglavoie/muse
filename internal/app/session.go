@@ -102,13 +102,7 @@ func ApplyRestoredSession(
 		// Only mark the TUI as having a current track if the hash maps to a
 		// real queue entry. Otherwise the TUI carries a "ghost" hash that no
 		// queue index points to, causing status bar/now-playing desync.
-		foundIdx := -1
-		for i, pt := range restored.PlayerTracks {
-			if pt.Hash == restored.CurrentHash {
-				foundIdx = i
-				break
-			}
-		}
+		foundIdx := restored.currentTrackIndex()
 		if foundIdx >= 0 {
 			if foundIdx >= len(restored.QueueEntries) || restored.QueueEntries[foundIdx].Missing {
 				slog.Warn("startup: restored current track is unavailable; ignoring",

@@ -46,8 +46,12 @@ type SessionRow struct {
 	Shuffle     bool
 	RadioMode   bool
 	CurrentHash string
-	PositionMs  int64
-	Volume      float64
+	// CurrentQueueID is the queue row that was playing, 0 when unknown (a
+	// session saved before the column existed). It tells apart two queue rows
+	// holding the same track, which CurrentHash cannot.
+	CurrentQueueID int64
+	PositionMs     int64
+	Volume         float64
 }
 
 // ReadQueue returns all active (non-deleted) queue entries ordered by
@@ -102,9 +106,9 @@ func (d *DB) ReadSession() (*SessionRow, error) {
 	var shuffle int
 	var radioMode int
 	err := d.QueryRow(`
-		SELECT repeat_mode, shuffle, radio_mode, current_hash, position_ms, volume
+		SELECT repeat_mode, shuffle, radio_mode, current_hash, current_queue_id, position_ms, volume
 		FROM session WHERE id = 1
-	`).Scan(&row.RepeatMode, &shuffle, &radioMode, &currentHash, &row.PositionMs, &row.Volume)
+	`).Scan(&row.RepeatMode, &shuffle, &radioMode, &currentHash, &row.CurrentQueueID, &row.PositionMs, &row.Volume)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}

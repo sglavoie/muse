@@ -39,6 +39,10 @@ type RestoredSession struct {
 	// Empty when no track was playing at the time of the last save.
 	CurrentHash string
 
+	// CurrentQueueID is the queue row that was playing, 0 when unknown. See
+	// currentTrackIndex for how it and CurrentHash pick the restored row.
+	CurrentQueueID int64
+
 	// PositionMs is the elapsed playback position in milliseconds.
 	PositionMs int64
 

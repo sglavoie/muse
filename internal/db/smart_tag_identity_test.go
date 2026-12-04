@@ -134,9 +134,7 @@ func TestSmartTagMigrationNestedAndMissing(t *testing.T) {
 	if err := w.RenameTag(tag, "Rest"); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.MigrateDown(d.DB); err != nil {
-		t.Fatal(err)
-	}
+	migrateDownTo(t, d, 28)
 	down := storedSmartQuery(t, d, id)
 	if down.Root.Rules[0].TagID != 0 || down.Root.Rules[0].Value != "Rest" || down.Root.Rules[1].Rules[0].Value != "Gone" {
 		t.Fatal(down)

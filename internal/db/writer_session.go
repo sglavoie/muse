@@ -36,25 +36,32 @@ func (w *Writer) UpsertSession(hash string, positionMs int64, shuffle bool, repe
 			hashArg = hash
 		}
 		_, err := db.Exec(
-			`UPDATE session SET current_hash=?, position_ms=?, shuffle=?, repeat_mode=?, updated_at=? WHERE id=1`,
+			`UPDATE session SET current_hash=?, current_queue_id=0, position_ms=?, shuffle=?, repeat_mode=?, updated_at=? WHERE id=1`,
 			hashArg, positionMs, shuffleVal, repeatMode, time.Now().Unix(),
 		)
 		return err
 	})
 }
 
-// UpdateSessionPosition updates only current_hash and position_ms on the
-// single session row. Use this for the periodic 10-second ticker writes where
-// only elapsed position needs persisting, avoiding unnecessary column churn.
-func (w *Writer) UpdateSessionPosition(hash string, positionMs int64) error {
+// UpdateSessionPosition updates current_hash, current_queue_id and position_ms
+// on the single session row. Use this for the periodic 10-second ticker writes
+// where only elapsed position needs persisting, avoiding unnecessary column
+// churn.
+//
+// queueID names the queue row that is playing, which the hash alone cannot do
+// when the same track is queued more than once; 0 means no row is known, and
+// restore then falls back to the first row holding hash.
+func (w *Writer) UpdateSessionPosition(hash string, queueID int64, positionMs int64) error {
 	return w.Exec(func(db *sql.DB) error {
 		var hashArg any
 		if hash != "" {
 			hashArg = hash
+		} else {
+			queueID = 0
 		}
 		_, err := db.Exec(
-			`UPDATE session SET current_hash=?, position_ms=?, updated_at=? WHERE id=1`,
-			hashArg, positionMs, time.Now().Unix(),
+			`UPDATE session SET current_hash=?, current_queue_id=?, position_ms=?, updated_at=? WHERE id=1`,
+			hashArg, queueID, positionMs, time.Now().Unix(),
 		)
 		return err
 	})

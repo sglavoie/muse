@@ -90,9 +90,9 @@ func syncPositionCmd() tea.Cmd {
 	})
 }
 
-// sessionPositionCmd returns a Cmd that writes the current track hash and
-// elapsed position (in milliseconds) to the session table. Returns nil when
-// no sessionWriter is configured.
+// sessionPositionCmd returns a Cmd that writes the current track hash, its
+// queue row and elapsed position (in milliseconds) to the session table.
+// Returns nil when no sessionWriter is configured.
 func (m Model) sessionPositionCmd() tea.Cmd {
 	if m.sessionWriter == nil {
 		return nil
@@ -100,10 +100,26 @@ func (m Model) sessionPositionCmd() tea.Cmd {
 	sw := m.sessionWriter
 	hash := m.playback.currentHash
 	positionMs := int64(m.playback.elapsedSecs * 1000)
+	queueID := m.currentQueueID()
 	return func() tea.Msg {
-		_ = sw.UpdateSessionPosition(hash, positionMs)
+		_ = sw.UpdateSessionPosition(hash, queueID, positionMs)
 		return nil
 	}
+}
+
+// currentQueueID returns the queue row id of the playing occurrence, or 0 when
+// no row that holds the current track is selected. Restore needs the row, not
+// just the hash: with the same track queued twice, the hash resolves to the
+// first copy and playback would resume there, replaying everything after it.
+func (m Model) currentQueueID() int64 {
+	i := m.playback.currentIndex
+	if m.playback.currentHash == "" || i < 0 || i >= len(m.queue.Entries) {
+		return 0
+	}
+	if e := m.queue.Entries[i]; e.Hash == m.playback.currentHash {
+		return e.ID
+	}
+	return 0
 }
 
 // sessionTickCmd schedules one periodic session-position tick.

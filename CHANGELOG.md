@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Restarting muse while a track that appears twice in the queue was playing
+  no longer jumps back to its earlier copy. Playback used to resume at the
+  first copy and replay every track queued after it, which with Auto-DJ meant
+  hearing whole batches from earlier days again. muse now remembers which
+  queue row was playing and resumes there.
+
 ## [0.10.0] - 2026-11-30
 
 ### Added

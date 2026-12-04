@@ -37,7 +37,7 @@ type stubErrSessionWriter struct {
 func (s *stubErrSessionWriter) WriteRepeatMode(string) error { return nil }
 func (s *stubErrSessionWriter) WriteShuffle(bool) error      { return s.writeShuffleErr }
 func (s *stubErrSessionWriter) WriteRadioMode(bool) error    { return nil }
-func (s *stubErrSessionWriter) UpdateSessionPosition(string, int64) error {
+func (s *stubErrSessionWriter) UpdateSessionPosition(string, int64, int64) error {
 	return nil
 }
 func (s *stubErrSessionWriter) WriteVolume(int) error { return nil }

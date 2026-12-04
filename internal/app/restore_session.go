@@ -45,9 +45,40 @@ func RestoreSession(database *db.DB, writer *db.Writer) (*RestoredSession, error
 	}
 
 	restored := buildRestoredSession(queueEntries, playerTracks, sess)
+	if sess != nil && restored.CurrentHash != "" {
+		restored.CurrentQueueID = sess.CurrentQueueID
+	}
 	restored.RecentPlays = recentPlays
 	restored.DJ, restored.DJStateErr = restoreDJSession(database)
 	return restored, nil
+}
+
+// currentTrackIndex returns the index in PlayerTracks of the row playback
+// should resume on, or -1 when no row holds CurrentHash.
+//
+// The saved queue row wins when it still holds the saved track. The hash alone
+// cannot tell two copies of a track apart, and resolving it to the first copy
+// sent playback back up the queue to replay every row after that copy: an
+// Auto-DJ pick of a track that was also queued earlier made a restart replay
+// whole batches already heard. The first row with the hash is the fallback,
+// for sessions saved before the row was recorded or whose row was removed.
+func (r *RestoredSession) currentTrackIndex() int {
+	if r.CurrentHash == "" {
+		return -1
+	}
+	first := -1
+	for i, pt := range r.PlayerTracks {
+		if pt.Hash != r.CurrentHash {
+			continue
+		}
+		if r.CurrentQueueID == 0 || pt.QueueID == r.CurrentQueueID {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
 }
 
 // restoreDJSession loads the persisted Auto-DJ session.
