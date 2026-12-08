@@ -7,6 +7,62 @@ import (
 	"github.com/sglavoie/muse/internal/db"
 )
 
+func TestReadRecentPlays_RestoresDJPickAfterQueueClear(t *testing.T) {
+	p := newDJProcess(t)
+	since := time.Now().Unix()
+	batch := prepareDJBatch(t, p.w, djEntries(t, p.d, "picked"))
+	acceptDJBatch(t, p.w, batch, db.DJCommit{})
+	prepareDJBatch(t, p.w, djEntries(t, p.d, "pending"))
+	if _, err := p.w.AppendTrack(djTrack(t, p.d, "manual"), "Radio"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.w.ClearQueueSoft(); err != nil {
+		t.Fatal(err)
+	}
+	p = p.relaunch(t)
+	if err := p.w.PurgeDeletedQueueEntries(time.Now().Unix() + 1); err != nil {
+		t.Fatal(err)
+	}
+	plays, err := p.d.ReadRecentPlays(since, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertHashes(t, "restored recent tracks", recentHashes(plays), []string{"picked"})
+	if n := countRows(t, p.d, `SELECT COUNT(*) FROM play_events`); n != 0 {
+		t.Errorf("recorded %d listens for an unplayed batch", n)
+	}
+}
+
+func TestMigrate_BackfillsOnlyVisibleDJPicks(t *testing.T) {
+	d, w := openTagDB(t)
+	prep := prepareDJBatch(t, w, djEntries(t, d, "picked", "picked"))
+	acceptDJBatch(t, w, prep, db.DJCommit{})
+	if _, err := w.AppendTrack(djTrack(t, d, "manual"), "Radio"); err != nil {
+		t.Fatal(err)
+	}
+	rejected := prepareDJBatch(t, w, djEntries(t, d, "rejected"))
+	if err := w.RejectDJBatch(rejected); err != nil {
+		t.Fatal(err)
+	}
+	prepareDJBatch(t, w, djEntries(t, d, "pending"))
+
+	migrateDownTo(t, d, 30)
+	if _, err := d.Exec(`UPDATE queue SET added_at = id`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(d.DB); err != nil {
+		t.Fatal(err)
+	}
+	plays, err := d.ReadRecentPlays(0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := db.RecentPlay{Hash: "picked", PlayedAt: prep.IDs[1]}
+	if len(plays) != 1 || plays[0] != want {
+		t.Fatalf("restored picks after upgrade = %v, want [%v]", plays, want)
+	}
+}
+
 // TestReadRecentPlays_OldestFirstDeduped verifies that the reader
 // returns one entry per track, ordered oldest-first by the track's most recent
 // counted play, so the result can be appended straight into radio's ring.

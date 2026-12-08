@@ -2,15 +2,14 @@ package db
 
 import "fmt"
 
-// RecentPlay is one track's most recent counted play.
+// RecentPlay is one track's most recent counted play or accepted DJ pick.
 type RecentPlay struct {
 	Hash     string
 	PlayedAt int64 // Unix seconds
 }
 
-// ReadRecentPlays returns one entry per track counted-played at or after
-// since, oldest-first by each track's latest play, keeping at most the newest
-// `limit` tracks.
+// ReadRecentPlays returns the newest limit tracks heard or picked since the
+// cutoff, oldest first by each track's latest counted play or accepted DJ pick.
 //
 // Radio's recent-history avoidance lives in memory and would start empty on
 // every launch, so tracks heard in a previous session would carry no penalty.
@@ -28,13 +27,16 @@ func (d *DB) ReadRecentPlays(since int64, limit int) ([]RecentPlay, error) {
 	rows, err := d.Query(`
 		SELECT track_hash, last_at FROM (
 		    SELECT track_hash, MAX(played_at) AS last_at
-		    FROM play_history
-		    WHERE played_at >= ?
+		    FROM (
+		        SELECT track_hash, played_at FROM play_history WHERE played_at >= ?
+		        UNION ALL
+		        SELECT hash, last_dj_pick_at FROM tracks WHERE last_dj_pick_at >= ?
+		    )
 		    GROUP BY track_hash
-		    ORDER BY last_at DESC
+		    ORDER BY last_at DESC, track_hash
 		    LIMIT ?
 		)
-		ORDER BY last_at ASC`, since, limit)
+		ORDER BY last_at ASC, track_hash`, since, since, limit)
 	if err != nil {
 		return nil, fmt.Errorf("db: read recent plays: %w", err)
 	}

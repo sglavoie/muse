@@ -33,10 +33,8 @@ func RestoreSession(database *db.DB, writer *db.Writer) (*RestoredSession, error
 		return nil, fmt.Errorf("restore session: read session: %w", err)
 	}
 
-	// Radio's recent-history avoidance is in-memory only, so without this it
-	// starts empty on every launch and tracks heard in the previous session
-	// get no penalty. A failure here is not fatal: radio simply falls back to
-	// the pre-existing behaviour.
+	// Rebuild radio's recent set from counted plays and accepted DJ picks.
+	// A history read failure still allows playback to resume.
 	since := time.Now().Add(-tui.RadioRecentWindow).Unix()
 	recentPlays, err := database.ReadRecentPlays(since, tui.RadioRecentMax)
 	if err != nil {

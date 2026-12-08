@@ -49,9 +49,8 @@ type RestoredSession struct {
 	// RadioMode from the persisted session row (default: false).
 	RadioMode bool
 
-	// RecentPlays are the tracks counted-played within tui.RadioRecentWindow,
-	// oldest-first, used to seed radio's recent-history avoidance so it
-	// survives a restart. Empty when play history is empty or unreadable.
+	// RecentPlays are tracks heard or picked within tui.RadioRecentWindow,
+	// ordered oldest first for radio's recent-history avoidance.
 	RecentPlays []db.RecentPlay
 
 	// Volume is the last-saved volume percentage (0–100).

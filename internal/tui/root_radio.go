@@ -52,8 +52,8 @@ const (
 // radio's recent history. It is a time span, not a count: a count let a long
 // session push tracks out of the history after a few dozen selections, and
 // the same top-ranked tracks then came straight back, most visibly right after
-// a restart. Startup seeds the history with every track counted-played inside
-// this window.
+// a restart. Startup seeds the history with tracks heard or picked inside this
+// window.
 const RadioRecentWindow = 7 * 24 * time.Hour
 
 // RadioRecentMax bounds the history's memory for very heavy listening. It is a

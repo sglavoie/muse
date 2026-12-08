@@ -235,7 +235,9 @@ func activatePendingQueueRow(tx *sql.Tx, id int64, extraWhere string, extraArg a
 	if updated != 1 {
 		return fmt.Errorf("%w: queue row %d: updated %d rows", ErrQueueBatchStale, id, updated)
 	}
-	return nil
+	_, err = tx.Exec(`UPDATE tracks SET last_dj_pick_at = unixepoch()
+		WHERE hash = (SELECT track_hash FROM queue WHERE id = ?)`, id)
+	return err
 }
 
 // recoverPendingQueueEntries turns preparations abandoned by a prior process
