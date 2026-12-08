@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Jumping back or forward within the same Library mode keeps your track
+  selection, so Enter still queues every selected track.
 - Auto-DJ remembers recent picks across restarts, even when you clear the
   queue before listening to them.
 - Auto-DJ now honors the discovery target when every eligible track was

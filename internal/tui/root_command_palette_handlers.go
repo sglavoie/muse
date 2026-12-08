@@ -154,9 +154,7 @@ func (m Model) handleNavigateLibraryModeMsg(msg navigateLibraryModeMsg) (Model, 
 	if msg.mode > libtui.LibraryModeHistory {
 		return m, nil
 	}
-	if m.library.Mode != msg.mode {
-		m.library = m.library.SwitchMode(msg.mode)
-	}
+	m.library = m.library.SwitchMode(msg.mode)
 	m = m.switchToView(viewLibrary)
 	return m, nil
 }

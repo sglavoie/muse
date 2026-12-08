@@ -14,6 +14,9 @@ import (
 // sourceTracks for History mode must be populated by the caller after this
 // returns (it requires the historyReader which View does not hold).
 func (v View) SwitchMode(to LibraryMode) View {
+	if v.Mode == to {
+		return v
+	}
 	v.modeState[v.Mode] = libraryModeSnapshot{
 		cursor: v.Cursor,
 		scroll: v.ScrollOffset,

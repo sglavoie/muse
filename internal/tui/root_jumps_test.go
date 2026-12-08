@@ -176,6 +176,27 @@ func TestCursorMovesDoNotRecordJumps(t *testing.T) {
 	}
 }
 
+func TestJumpBackPreservesLibrarySelectionForEnqueue(t *testing.T) {
+	m := jumpTestFixture()
+	first := m.focusedTrackHash()
+	m = jumpTestRune(t, m, 'x')
+	m = jumpTestRune(t, m, 'j')
+	second := m.focusedTrackHash()
+	m = jumpTestRune(t, m, 'x')
+	m = jumpTestRune(t, m, 'G')
+	m = jumpTestPress(t, m, jumpBackKey)
+
+	before := len(m.queue.Entries)
+	m = browsingTestEnter(t, m)
+	added := m.queue.Entries[before:]
+	if len(added) != 2 {
+		t.Fatalf("Enter after Ctrl+O queued %d tracks, want both selected tracks", len(added))
+	}
+	if added[0].Hash != first || added[1].Hash != second {
+		t.Fatalf("queued %q and %q, want %q and %q", added[0].Hash, added[1].Hash, first, second)
+	}
+}
+
 func TestTabStillCyclesViews(t *testing.T) {
 	m := jumpTestFixture()
 	m = jumpTestPress(t, m, tea.KeyPressMsg{Code: tea.KeyTab})
