@@ -288,33 +288,28 @@ func selectBatch(in PlanInput, pools Pools, target int) selection {
 	batchSize := in.Request.BatchSize
 	discoveryScored := scoreCandidates(in, pools.Discovery, true)
 	familiarScored := scoreCandidates(in, pools.Familiar, true)
-	discoveryFresh := withoutRecent(discoveryScored, in.RecentHashes)
-	familiarFresh := withoutRecent(familiarScored, in.RecentHashes)
 	byKey := candidatesByKey(pools)
 	p := newPicker(batchSize, in.artistFraction(), in.Rand)
 
-	discovery := p.pick(discoveryFresh, target)
-	familiar := p.pick(familiarFresh, batchSize-target)
-	// Backfill in order of preference. The picker never returns a track twice,
-	// so the full pools can follow their fresh subsets.
-	for _, step := range []struct {
-		scored    []TrackScore
-		discovery bool
+	var discovery, familiar []TrackScore
+	remaining := func() int { return batchSize - len(discovery) - len(familiar) }
+	// Within each pass, fill the outstanding quotas before either pool takes
+	// the other's slots. The shared picker skips tracks from the first pass.
+	for _, pool := range []struct {
+		discovery, familiar []TrackScore
 	}{
-		{discoveryFresh, true},
-		{familiarFresh, false},
-		{discoveryScored, true},
-		{familiarScored, false},
+		{withoutRecent(discoveryScored, in.RecentHashes), withoutRecent(familiarScored, in.RecentHashes)},
+		{discoveryScored, familiarScored},
 	} {
-		missing := batchSize - len(discovery) - len(familiar)
-		if missing <= 0 {
+		slots := remaining()
+		if slots == 0 {
 			break
 		}
-		if step.discovery {
-			discovery = append(discovery, p.pick(step.scored, missing)...)
-		} else {
-			familiar = append(familiar, p.pick(step.scored, missing)...)
-		}
+		wantDiscovery := min(slots, max(0, target-len(discovery)))
+		discovery = append(discovery, p.pick(pool.discovery, wantDiscovery)...)
+		familiar = append(familiar, p.pick(pool.familiar, slots-wantDiscovery)...)
+		discovery = append(discovery, p.pick(pool.discovery, remaining())...)
+		familiar = append(familiar, p.pick(pool.familiar, remaining())...)
 	}
 
 	clock := FixedClock(in.now())

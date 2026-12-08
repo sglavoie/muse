@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Auto-DJ now honors the discovery target when every eligible track was
+  recently played or picked. A 0% target could previously produce an entire
+  batch of discovery tracks even with enough familiar tracks available.
 - Restarting muse while a track that appears twice in the queue was playing
   no longer jumps back to its earlier copy. Playback used to resume at the
   first copy and replay every track queued after it, which with Auto-DJ meant

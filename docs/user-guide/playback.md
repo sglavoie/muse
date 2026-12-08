@@ -194,8 +194,10 @@ end of the song instead). The timer is not saved: quitting muse cancels it.
     anything you tune in between), the discovery percentage itself in ten-point
     steps (a target, not a rule: when the familiar tracks were all heard in
     the last seven days, fresh discovery tracks take their place rather than
-    repeating them), an anchor mode (`Anchor` keeps scoring against the track you started
-    from, `Follow` re-anchors on every track change), and
+    repeating them). When only recently played or picked tracks remain, Auto-DJ
+    follows the target as closely as the available tracks allow. Tune also offers
+    an anchor mode (`Anchor` keeps scoring against the track you started
+    from, `Follow` re-anchors on every track change) and
     include/exclude filters on tags, genres, and artists. `ctrl+s` starts the
     session, or applies the draft to a session already running — the queue is
     then rebuilt in place, ahead of the track you are listening to, without

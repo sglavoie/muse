@@ -61,6 +61,37 @@ func TestPlanBatch_FreshFamiliarStillFillsItsQuota(t *testing.T) {
 	}
 }
 
+func TestPlanBatch_RecentFallbackRespectsDiscoveryQuota(t *testing.T) {
+	candidates := append(planTracks("d", 5, neverPlayed), planTracks("f", 5, recentlyPlayed)...)
+	for _, tc := range []struct {
+		name          string
+		percent       int
+		fresh         []string
+		wantDiscovery int
+	}{
+		{"zero discovery", 0, nil, 0},
+		{"balanced", 40, nil, 2},
+		{"four fresh familiar", 40, []string{"fa", "fb", "fc", "fd"}, 1},
+		{"four fresh discovery", 40, []string{"da", "db", "dc", "dd"}, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := withDiscoveryPercent(planInput(t, candidates), tc.percent)
+			in.RecentHashes = hashSet()
+			for _, track := range candidates {
+				in.RecentHashes[track.Hash] = struct{}{}
+			}
+			for _, hash := range tc.fresh {
+				delete(in.RecentHashes, hash)
+			}
+			result := PlanBatch(in)
+			if len(result.Tracks) != 5 || result.DiscoveryCount() != tc.wantDiscovery {
+				t.Errorf("got %d tracks, %d discovery; want 5 tracks, %d discovery",
+					len(result.Tracks), result.DiscoveryCount(), tc.wantDiscovery)
+			}
+		})
+	}
+}
+
 func TestPlanBatch_RecentTracksStillFillWhenNothingFreshIsLeft(t *testing.T) {
 	candidates := []library.Track{
 		recentlyPlayed("fa", "Artist fa"),
