@@ -56,6 +56,8 @@ func registerGlobalBindings(r *Registry) {
 	r.register(ContextGlobal, "6", ActionSwitchTags)
 	r.register(ContextGlobal, "7", ActionSwitchMixes)
 	r.register(ContextGlobal, "8", ActionSwitchInsights)
+	r.register(ContextGlobal, "B", ActionEnqueueAlbum)
+	r.register(ContextGlobal, "T", ActionEnqueueArtist)
 	r.register(ContextGlobal, "F", ActionToggleFavorite)
 	r.register(ContextGlobal, "ctrl+r", ActionRescan)
 	r.register(ContextGlobal, "R", ActionResetPosition)

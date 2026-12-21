@@ -64,7 +64,7 @@ type UpNextSong struct {
 	Title, Artist string
 }
 
-const nowPlayingHint = "space play/pause · n/p skip · ←/→ seek · esc close"
+const nowPlayingHint = "space play/pause · n/p skip · ←/→ seek · esc close · B album · T artist · : commands"
 
 // nowPlayingMargin is the least blank space kept at the screen's left and
 // right; nowPlayingGap separates the cover from the text.

@@ -1,0 +1,33 @@
+{
+  "name": "Enqueue collections from Browse and Now Playing",
+  "fixture": "playback",
+  "size": "120x30",
+  "actions": [
+    {"key": "4"},
+    {"key": "T"},
+    {"assert": {"status_contains": "Added 1 track from Alice"}},
+    {"key": "enter"},
+    {"key": "B"},
+    {"assert": {"status_contains": "Added 1 track from Alpha"}},
+    {"resize": "60x15"},
+    {"key": "I"},
+    {"key": ":"},
+    {"assert": {"overlay": "command_palette"}},
+    {"text": "enqueue artist"},
+    {"assert": {"contains": "Append all tracks by Bob"}},
+    {"assert": {"no_layout_issues": true}},
+    {"key": "enter"},
+    {"assert": {"overlay": "now_playing"}},
+    {"assert": {"contains": "Added 1 track from Bob"}},
+    {"key": "u"},
+    {"assert": {"contains": "Undone: removed 1 track"}},
+    {"key": "esc"},
+    {"resize": "120x30"},
+    {"assert": {"view": "Browse"}},
+    {"assert": {"contains": "(2 of 5)"}},
+    {"key": ":"},
+    {"text": "enqueue album"},
+    {"key": "enter"},
+    {"assert": {"status_contains": "Added 1 track from Alpha"}}
+  ]
+}

@@ -379,6 +379,9 @@ func (m Model) updateInner(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case openSeekTimeMsg:
 		return m.openSeekTime()
 
+	case enqueueCollectionMsg:
+		return m.enqueueCollection(msg)
+
 	case commandPaletteActionMsg:
 		return m.handleCommandPaletteAction(msg.action, msg.view)
 

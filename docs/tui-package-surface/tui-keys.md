@@ -30,6 +30,8 @@ the regeneration command are in
 | `tui/keys` | `ActionDebug` | const | `internal/tui` | root |
 | `tui/keys` | `ActionDequeue` | const | `internal/tui`, `tui/queue` | multi |
 | `tui/keys` | `ActionEditMetadata` | const | `internal/tui` | root |
+| `tui/keys` | `ActionEnqueueAlbum` | const | `internal/tui` | root |
+| `tui/keys` | `ActionEnqueueArtist` | const | `internal/tui` | root |
 | `tui/keys` | `ActionFavoritesBack` | const | `internal/tui` | root |
 | `tui/keys` | `ActionFavoritesOpen` | const | `internal/tui` | root |
 | `tui/keys` | `ActionFilterBar` | const | `internal/tui` | root |

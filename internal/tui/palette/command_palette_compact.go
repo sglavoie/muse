@@ -23,9 +23,13 @@ func (cp CommandPalette) compactBoxLines(width, height int, m cpBoxMetrics, s st
 	if cp.cursor < len(cp.Filtered) {
 		reason = cp.Filtered[cp.cursor].detailText()
 	}
+	hints := "Type to search all · ctrl+c quit"
+	if cp.pickHelp() != nil {
+		hints = "Type to search all · F1 help · ctrl+c quit"
+	}
 	return append(lines, s.Dim.Render(compactRule(reason, cpCornerBL, cpCornerBR, m.innerWidth)),
 		"  "+s.Dim.Render(text.Truncate("↑/↓ pgup/pgdown · enter run · esc close", max(width-2, 0))),
-		"  "+s.Dim.Render(text.Truncate("Type to search all · F1 help · ctrl+c quit", max(width-2, 0))))
+		"  "+s.Dim.Render(text.Truncate(hints, max(width-2, 0))))
 }
 
 func compactRule(label, left, right string, width int) string {

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Press `B` to queue the focused track's entire album or `T` to queue every
+  track by its artist in your library. Both shortcuts work in Now Playing,
+  where `:` now opens the command palette for these two actions. Your filter
+  and selection stay in place. Press `u` once to undo the whole batch.
+
+### Fixed
+
+- Tests and TUI fixtures no longer launch mpv to play notification sounds.
+
 ## [0.11.0] - 2026-12-08
 
 ### Fixed

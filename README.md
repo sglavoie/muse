@@ -125,6 +125,7 @@ with the current view. Normal layout supports terminals of **60×15 or larger**.
 | --- | --- |
 | `j` / `k`, arrows | Navigate |
 | `Enter` | Enqueue focused/selected tracks, open a collection, or play a Queue row |
+| `B` / `T` | Enqueue the whole album / all tracks by the artist |
 | `Space` | Play / pause |
 | `n` / `p` | Next / previous track |
 | `/` | Filter the current view |

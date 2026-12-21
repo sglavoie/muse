@@ -57,6 +57,16 @@ current setting in the palette’s detail line. Undo describes the change it wil
 reverse, even after its notification fades. It becomes unavailable after a
 successful undo or when no reversible action has been recorded.
 
+Press `B` to append the focused track’s entire album or `T` to append all
+library tracks by its artist. You can also press `B` on an album row or `T`
+on an artist row without opening it. In Now Playing, both shortcuts use
+the playing track. Press `:` to find **Enqueue album** and **Enqueue artist**.
+
+Both commands use the full library and leave your selection, filter and view
+in place. Albums include all performers on that release. Artists match Browse
+and play in alphabetical album order, then disc and track order. Tracks already
+in the queue can appear again. Press `u` once to undo the batch.
+
 Queue commands describe their target in the palette's detail line. Enqueue, Play next (`N`), and Replace queue (`shift+enter`) all use the
 selection when present, including hidden tracks and separate playlist occurrences;
 otherwise they use the focused track. Palette details state the count and how
@@ -140,6 +150,7 @@ just enough to get moving.
 | `/` | Filter the current view |
 | `esc` | Clear the current text filter; otherwise go back |
 | `enter` | Enqueue / open the focused row |
+| `B` / `T` | Enqueue album / enqueue artist |
 | `x` / `X` / `v` | Toggle bulk selection / clear selection / visual line mode |
 | `r` / `z` | Cycle repeat mode / toggle shuffle |
 | `ctrl+n` | Stop after this song (the next one waits, paused) |

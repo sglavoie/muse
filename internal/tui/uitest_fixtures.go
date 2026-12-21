@@ -62,6 +62,11 @@ func BuildFixture(name string) (Model, error) {
 	default:
 		return Model{}, fmt.Errorf("unknown fixture %q (known: %s)", name, strings.Join(FixtureNames(), ", "))
 	}
+	// Undo removes rows by ID, so appended tracks must not reuse seeded IDs.
+	store := m.batchEnqueuer.(*uitestQueueStore)
+	for _, entry := range m.queue.Entries {
+		store.nextID = max(store.nextID, entry.ID)
+	}
 	// Every fixture-backed model runs inside the harness, so key- and
 	// text-driven command-palette selections must honor the same fixture-safe
 	// allowlist that guards direct command actions.

@@ -128,6 +128,10 @@ func (m Model) queuePasteCmd(insertPos int, entries []queue.Entry, cutIDs []int6
 // when the action was handled.
 func (m Model) handleQueueKeyAction(action keys.Action) (tea.Model, tea.Cmd, bool) {
 	switch action {
+	case keys.ActionEnqueueAlbum, keys.ActionEnqueueArtist:
+		album, artist := m.enqueueTargets()
+		next, cmd := m.enqueueCollection(collectionTarget(action, album, artist))
+		return next, cmd, true
 	case keys.ActionUndo:
 		return m, func() tea.Msg { return UndoMsg{} }, true
 	case keys.ActionDequeue:

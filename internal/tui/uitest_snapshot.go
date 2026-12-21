@@ -84,7 +84,7 @@ func (m Model) ActiveOverlayName() string {
 		return "debug"
 	case m.overlay.settings != nil:
 		return "settings"
-	case m.overlay.nowPlaying != nil:
+	case m.overlay.nowPlaying != nil && m.overlay.commandPalette == nil:
 		return "now_playing"
 	case m.overlay.recap != nil:
 		return "recap"

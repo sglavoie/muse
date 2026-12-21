@@ -21,6 +21,8 @@ package keys
 //   shift+tab, [ | prev-view | =      | =          | =          | =             | =          | =          | =           | =
 //   1-8 | switch-view    | =          | =          | =          | =             | =          | =          | =           | =
 //   n / p | next/prev    | =          | =          | =          | =             | =          | =          | =           | =
+//   B   | enqueue-album  | =          | =          | =          | =             | =          | =          | =           | =
+//   T   | enqueue-artist | =          | =          | =          | =             | =          | =          | =           | =
 //   N   | —              | play-next  | play-next  | —          | play-next     | play-next  | play-next  | play-next   | —
 //   s   | stop           | =          | =          | =          | =             | =          | =          | sort-cycle* | =
 //   S   | —              | —          | smart-new  | save-q     | —             | —          | —          | save-as-pl  | save-as-pl
@@ -268,6 +270,9 @@ const (
 	// Jump list actions (Vim's ctrl+o / ctrl+i).
 	ActionJumpBack    // ctrl+o: return to the previous place in the jump list
 	ActionJumpForward // ctrl+i: move forward again in the jump list
+
+	ActionEnqueueAlbum  // B: append the focused release
+	ActionEnqueueArtist // T: append the focused artist's tracks
 
 	// Message history.
 	ActionRecentMessages // ctrl+e: toggle the recent messages overlay (errors and confirmations)

@@ -435,12 +435,7 @@ func (m Model) handleKeyAction(action keys.Action) (tea.Model, tea.Cmd) {
 			}
 		}
 	case keys.ActionCommandPalette:
-		commands := m.BuildPaletteCommands()
-		if len(commands) > 0 {
-			cp, cmd := palette.NewCommandPalette(commands, m.paletteUsage)
-			m.overlay.commandPalette = &cp
-			return m, cmd
-		}
+		return m.openCommandPalette()
 	case keys.ActionTagPicker:
 		return m.openTagPicker()
 	case keys.ActionTagFilter:
@@ -452,6 +447,12 @@ func (m Model) handleKeyAction(action keys.Action) (tea.Model, tea.Cmd) {
 		m.statusBar.PushMsg(hint, 3*time.Second, statusbar.NotifInfo)
 	}
 	return m, nil
+}
+
+func (m Model) openCommandPalette() (Model, tea.Cmd) {
+	cp, cmd := palette.NewCommandPalette(m.BuildPaletteCommands(), m.paletteUsage)
+	m.overlay.commandPalette = &cp
+	return m, cmd
 }
 
 // buildModesLegend snapshots the live mode state into a legend overlay. Radio

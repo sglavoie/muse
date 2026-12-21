@@ -8,6 +8,7 @@ import (
 	"github.com/sglavoie/muse/internal/library"
 	"github.com/sglavoie/muse/internal/player"
 	"github.com/sglavoie/muse/internal/tui/browse"
+	"github.com/sglavoie/muse/internal/tui/keys"
 	"github.com/sglavoie/muse/internal/tui/overlay"
 	"github.com/sglavoie/muse/internal/tui/playback"
 )
@@ -17,6 +18,17 @@ import (
 func (m Model) handleNowPlayingKeyPress(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	if m.overlay.nowPlaying == nil {
 		return m, nil, false
+	}
+	if m.overlay.commandPalette != nil {
+		return m.handleCommandPaletteKeyPress(msg)
+	}
+	switch action := m.registry.Resolve(keys.ContextGlobal, msg.String()); action {
+	case keys.ActionEnqueueAlbum, keys.ActionEnqueueArtist, keys.ActionUndo:
+		next, cmd, handled := m.handleQueueKeyAction(action)
+		return next.(Model), cmd, handled
+	case keys.ActionCommandPalette:
+		next, cmd := m.openCommandPalette()
+		return next, cmd, true
 	}
 	if next, cmd, ok := m.handleInfoTransport(msg); ok {
 		return next, cmd, true

@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/sglavoie/muse/internal/desktop"
 	"github.com/sglavoie/muse/internal/tui/browse"
+	"github.com/sglavoie/muse/internal/tui/keys"
 	libtui "github.com/sglavoie/muse/internal/tui/library"
 	"github.com/sglavoie/muse/internal/tui/palette"
 	"github.com/sglavoie/muse/internal/tui/statusbar"
@@ -17,8 +18,29 @@ import (
 // BuildPaletteCommands returns the list of commands available in the palette.
 func (m Model) BuildPaletteCommands() []palette.PaletteCommand {
 	cmds := make([]palette.PaletteCommand, 0, len(paletteCatalog))
+	album, artist := m.enqueueTargets()
 	for _, entry := range paletteCatalog {
-		cmds = append(cmds, m.paletteCommandFor(entry))
+		collection := entry.act == keys.ActionEnqueueAlbum || entry.act == keys.ActionEnqueueArtist
+		if m.overlay.nowPlaying != nil && !collection {
+			continue
+		}
+		cmd := m.paletteCommandFor(entry)
+		if collection {
+			target := collectionTarget(entry.act, album, artist)
+			switch {
+			case target.key == "":
+				cmd = unavailableQueueCommand(cmd, target.focusHint())
+			case entry.act == keys.ActionEnqueueAlbum:
+				cmd.Detail = "Append entire album: " + collectionAlbumLabel(album)
+			default:
+				cmd.Detail = "Append all tracks by " + artist
+			}
+			cmd.Exec = func() tea.Cmd { return func() tea.Msg { return target } }
+		}
+		cmds = append(cmds, cmd)
+	}
+	if m.overlay.nowPlaying != nil {
+		return cmds
 	}
 
 	if m.configPath != "" {

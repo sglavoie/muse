@@ -44,6 +44,8 @@ func safeDirectCommandIDs() map[string]struct{} {
 		"ui.toggle.footer_hints": {},
 		"ui.toggle.theme":        {},
 		"ui.toggle.track_notify": {},
+		"queue.enqueue.album":    {},
+		"queue.enqueue.artist":   {},
 		"queue.toggle.follow":    {},
 		// The recap only reads the fixture's in-memory history.
 		"insights.recap.year":    {},

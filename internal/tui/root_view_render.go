@@ -169,7 +169,7 @@ func (m Model) renderOverlayBody() (string, bool) {
 		return m.debugViewport.View(), true
 	case m.overlay.settings != nil:
 		return m.overlay.settings.Render(m.termWidth, overlayHeight, *m.styles), true
-	case m.overlay.nowPlaying != nil:
+	case m.overlay.nowPlaying != nil && m.overlay.commandPalette == nil:
 		// View draws this overlay full screen; see renderNowPlayingScreen.
 		now := m.decorateNowPlaying(*m.overlay.nowPlaying, *m.styles, time.Now())
 		return now.Render(m.termWidth, m.termHeight, *m.styles), true

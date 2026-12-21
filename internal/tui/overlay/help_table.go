@@ -31,6 +31,8 @@ var helpSectionsTable = []HelpSection{
 			{"6", "Switch to Tags"},
 			{"7", "Switch to Mixes"},
 			{"8", "Switch to Insights"},
+			{"B", "Enqueue entire album (focused or Now Playing)"},
+			{"T", "Enqueue all tracks by artist (focused or Now Playing)"},
 			{"F", "Choose favorite target (track rows) / toggle focused artist or album"},
 			{"o", "Go To (artist/album/genre/source)"},
 			{"tab / shift+tab", "Next / previous view"},
