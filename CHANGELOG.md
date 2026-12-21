@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-21
+
 ### Added
 
 - Press `B` to queue the focused track's entire album or `T` to queue every
@@ -1043,7 +1045,8 @@ earlier release.
   `dev` when no `-ldflags` value was stamped in.
 - Project documentation: README, CONTRIBUTING, and an MIT license.
 
-[Unreleased]: https://github.com/sglavoie/muse/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/sglavoie/muse/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/sglavoie/muse/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/sglavoie/muse/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/sglavoie/muse/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/sglavoie/muse/compare/v0.8.0...v0.9.0
