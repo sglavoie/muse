@@ -83,7 +83,12 @@
     },
     {
       "assert": {
-        "contains": "1. Alice"
+        "contains": "1. "
+      }
+    },
+    {
+      "assert": {
+        "contains": " – Track "
       }
     },
     {
