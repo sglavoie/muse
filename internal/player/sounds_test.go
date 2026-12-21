@@ -135,13 +135,16 @@ func TestEnsureSoundFiles_FallsBackToRuntimeDir(t *testing.T) {
 	}
 }
 
-func TestPlaySound_MutedShortCircuits(t *testing.T) {
-	// Muted is set true in TestMain; verify the contract.
-	if !Muted {
-		t.Fatalf("expected Muted=true in tests")
-	}
-	// Should not spawn anything, should not panic on unknown Sound values.
+func TestPlaySound_SilentWithoutContext(t *testing.T) {
+	defer resetSoundOnceState(t)()
+	setUserCacheDir(t, t.TempDir())
+	t.Setenv("PATH", "")
+
+	PlaySound(SoundEnqueued)
 	PlaySound(SoundError)
 	PlaySound(Sound(-1))
 	PlaySound(Sound(999))
+	if soundPaths != nil {
+		t.Fatal("PlaySound prepared notification files without a sound context")
+	}
 }

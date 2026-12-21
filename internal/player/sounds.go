@@ -48,15 +48,13 @@ var soundData = map[Sound]struct {
 var (
 	soundPaths map[Sound]string
 	soundOnce  sync.Once
-	// Muted suppresses all sound playback when true. Set to true in tests.
-	Muted bool
 
 	soundMu  sync.Mutex
 	soundCtx context.Context
 )
 
-// SetSoundContext sets the parent context used by PlaySound for cancellation.
-// Call this once after the signal context is created.
+// SetSoundContext enables notification sounds for the live TUI.
+// Tests and the fixture harness leave the context unset.
 func SetSoundContext(ctx context.Context) {
 	soundMu.Lock()
 	soundCtx = ctx
@@ -94,21 +92,18 @@ func ensureSoundFiles() {
 }
 
 // PlaySound plays a notification sound using a fire-and-forget mpv subprocess.
-// It is a no-op when Muted is true.
+// It is a no-op until SetSoundContext is called.
 func PlaySound(s Sound) {
-	if Muted {
+	soundMu.Lock()
+	parent := soundCtx
+	soundMu.Unlock()
+	if parent == nil {
 		return
 	}
 	ensureSoundFiles()
 	path, ok := soundPaths[s]
 	if !ok {
 		return
-	}
-	soundMu.Lock()
-	parent := soundCtx
-	soundMu.Unlock()
-	if parent == nil {
-		parent = context.Background()
 	}
 	ctx, cancel := context.WithTimeout(parent, soundPlayTimeout)
 	cmd := exec.CommandContext(ctx, "mpv", "--no-video", "--no-terminal", "--really-quiet", path)

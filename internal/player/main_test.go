@@ -7,6 +7,5 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	Muted = true
 	goleak.VerifyTestMain(m)
 }

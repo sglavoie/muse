@@ -4,12 +4,10 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/sglavoie/muse/internal/player"
 	"go.uber.org/goleak"
 )
 
 func TestMain(m *testing.M) {
-	player.Muted = true
 	goleak.VerifyTestMain(m,
 		// bubbletea Tick goroutine used in TUI tests; it blocks on a channel
 		// receive and is not stopped when the test model is discarded.
