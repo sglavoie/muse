@@ -3,16 +3,28 @@ updates:
   - package-ecosystem: gomod
     directory: /
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "sunday"
     groups:
-      go-dependencies:
+      minor-and-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      minor-and-patch-security:
+        applies-to: "security-updates"
         patterns: ["*"]
         update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: "weekly"
+      day: "sunday"
     groups:
-      github-actions:
+      minor-and-patch:
+        applies-to: "version-updates"
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      minor-and-patch-security:
+        applies-to: "security-updates"
         patterns: ["*"]
         update-types: ["minor", "patch"]
