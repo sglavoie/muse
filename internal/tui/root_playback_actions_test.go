@@ -90,6 +90,38 @@ func TestSpaceFromIdleDispatchesPlayQueueIndex(t *testing.T) {
 	}
 }
 
+func TestSpaceWithMissingQueueFiles(t *testing.T) {
+	space := tea.KeyPressMsg{Code: tea.KeySpace}
+	p := newFakeTraversalPlayer([]int{0, 2, 1}, -1)
+	m := New(context.Background(), WithPlayer(p), WithShuffle(true))
+	m.queue.Entries = []queue.Entry{
+		{ID: 1, Missing: true}, {ID: 2, Missing: true}, {ID: 3, Missing: true},
+	}
+
+	m, cmd := updateModel(m, space)
+	if cmd != nil || m.playback.state != playback.StateIdle || len(m.queue.Entries) != 3 {
+		t.Fatal("Space must leave an unavailable queue intact and idle without starting playback")
+	}
+	if got := m.statusBar.TopNotification().Msg; got != "Files missing — check music folders, then ctrl+r to rescan" {
+		t.Fatalf("missing queue notice = %q", got)
+	}
+
+	// Once files return, target a real row so its start event confirms the selection.
+	m.queue.Entries[1].Missing = false
+	m.queue.Entries[2].Missing = false
+	for _, tc := range []struct {
+		shuffle bool
+		want    int
+	}{{true, 2}, {false, 1}} {
+		p.shuffled = tc.shuffle
+		m.playback.shuffle = tc.shuffle
+		_, cmd = updateModel(m, space)
+		if cmd == nil || cmd() != (playback.PlayQueueIndexMsg{Index: tc.want}) {
+			t.Fatalf("shuffle=%v: expected playback at index %d", tc.shuffle, tc.want)
+		}
+	}
+}
+
 // TestModelPlaybackStateTransitions verifies that the playbackState field on
 // root Model transitions correctly through playing, paused, and idle states.
 func TestModelPlaybackStateTransitions(t *testing.T) {

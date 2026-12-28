@@ -67,6 +67,7 @@ the regeneration command are in
 | `tui/queue` | `View.MarkMissingByHash` | method | `internal/tui` | root |
 | `tui/queue` | `View.MoveQueueCursor` | method | `internal/tui†` | root (tests only) |
 | `tui/queue` | `View.PlacementBlockReason` | method | `internal/tui` | root |
+| `tui/queue` | `View.PlaybackStart` | method | `internal/tui` | root |
 | `tui/queue` | `View.RecomputeDisplayOrder` | method | `internal/tui` | root |
 | `tui/queue` | `View.RemainingLabel` | field | `internal/tui` | root |
 | `tui/queue` | `View.Render` | method | `internal/tui` | root |

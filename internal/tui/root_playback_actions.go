@@ -210,9 +210,11 @@ func (m Model) handlePlaybackKeyAction(action keys.Action) (tea.Model, tea.Cmd, 
 					)
 					return m, cmd, true
 				} else {
-					idx := m.playback.currentIndex
-					if idx < 0 || idx >= len(m.queue.Entries) {
-						idx = 0
+					idx := m.queue.PlaybackStart(m.playback.currentIndex)
+					if idx < 0 {
+						slog.Warn("playback unavailable: queue files missing", "queue_entries", len(m.queue.Entries))
+						m.statusBar.NotifyError("Files missing — check music folders, then ctrl+r to rescan")
+						return m, nil, true
 					}
 					return m, func() tea.Msg { return playback.PlayQueueIndexMsg{Index: idx} }, true
 				}

@@ -15,12 +15,12 @@ func (m Model) handlePlayerStatusMsg(msg playback.PlayerStatusMsg) Model {
 }
 
 // handleMissingTrackMsg marks a queue entry as missing, increments the missing
-// track counter, and notifies the status bar.
+// track counter, and notifies the status bar. One request can skip hundreds
+// of files, so leave the error sound to the final playback failure.
 func (m Model) handleMissingTrackMsg(msg playback.MissingTrackMsg) Model {
 	m.queue.MarkMissing(msg.Path)
 	m.statusBar.HandleMissingTrack(msg.Path)
 	m.missingTrackCount++
-	player.PlaySound(player.SoundError)
 	return m
 }
 

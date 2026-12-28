@@ -39,6 +39,31 @@ func (v View) traversalSnapshot() Traversal {
 	return v.Traversal.QueueTraversal()
 }
 
+// PlaybackStart skips known missing files before the TUI waits for a specific
+// row's start event. A fresh shuffle can reach any row, including earlier ones.
+func (v View) PlaybackStart(index int) int {
+	if index < 0 || index >= len(v.Entries) {
+		index = 0
+	}
+	if index < len(v.Entries) && !v.Entries[index].Missing {
+		return index
+	}
+	if order, ok := v.traversalSnapshot().order(len(v.Entries)); ok {
+		for _, i := range order {
+			if !v.Entries[i].Missing {
+				return i
+			}
+		}
+	} else {
+		for i := index; i < len(v.Entries); i++ {
+			if !v.Entries[i].Missing {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
 // order returns the row order the timeline dictates, and whether the timeline
 // is usable at all. It is only usable when it is shuffled — sequential
 // traversal is the persisted order already, so deferring to it would change

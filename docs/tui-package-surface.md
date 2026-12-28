@@ -138,7 +138,7 @@ MUSE_UPDATE_TUI_LAYERING=1 go test ./internal/tui/styles -run TestPackageLayersM
 | `tui/settings` | 34 | 2 | 30 | 2 | `tui`, `uitest` |
 | `tui/smartrules` | 17 | 0 | 16 | 1 | `tui` |
 | `tui/metadata` | 55 | 0 | 53 | 2 | `tui` |
-| `tui/queue` | 80 | 18 | 62 | 0 | `tui`, `internal/app` |
+| `tui/queue` | 81 | 18 | 63 | 0 | `tui`, `internal/app` |
 | `tui/browse` | 90 | 0 | 89 | 1 | `tui` |
 | `tui/insights` | 140 | 0 | 136 | 4 | `tui` |
 | `tui/mixes` | 17 | 0 | 16 | 1 | `tui` |
@@ -260,7 +260,7 @@ export must either earn a justification, be recorded in
 
 <!-- BEGIN GENERATED: per-identifier inventory -->
 
-**1116 exported identifiers across 15 packages**: 169 reached from two or more packages, 889 from exactly one, 58 from none (23 `api`, 2 `iface`, 33 `json`). 76 of the reached identifiers are named only by `_test.go` files outside their own package.
+**1117 exported identifiers across 15 packages**: 169 reached from two or more packages, 890 from exactly one, 58 from none (23 `api`, 2 `iface`, 33 `json`). 76 of the reached identifiers are named only by `_test.go` files outside their own package.
 
 - [`internal/desktop`](tui-package-surface/internal-desktop.md)
 - [`tui/sorting`](tui-package-surface/tui-sorting.md)
