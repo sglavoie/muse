@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pressing `Space` to start playback now skips missing files without playing
+  an error sound for each one, even with shuffle on. If no tracks are
+  available, muse keeps the queue intact and prompts you to check your music
+  folders and rescan with `ctrl+r`.
+
 ## [0.12.0] - 2026-12-21
 
 ### Added
